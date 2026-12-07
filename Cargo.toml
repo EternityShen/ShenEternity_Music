@@ -1,0 +1,8 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.dependencies]
+iced = "0.14.0"
+
+rodio = "0.23.0"
