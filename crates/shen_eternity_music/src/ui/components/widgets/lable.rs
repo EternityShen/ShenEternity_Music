@@ -1,12 +1,6 @@
 use iced::widget::text;
 use iced::*;
 
-/// Lable 消息
-#[derive(Debug)]
-pub enum LableMessage {
-    Update { text: String },
-}
-
 /// Lable
 #[derive(Debug, Clone)]
 pub struct Lable {
@@ -48,32 +42,31 @@ impl Lable {
         }
     }
 
-    /// 更新方法
-    pub fn update(&mut self, message: LableMessage) {
-        match message {
-            LableMessage::Update { text } => {
-                self.text = text;
-            }
-        }
-    }
-
     /// 设置 颜色
-    pub fn set_color(&mut self, r: f32, g: f32, b: f32, a: f32) {
+    pub fn set_color(&mut self, r: f32, g: f32, b: f32, a: f32) -> &mut Self {
         self.color = Color { r, g, b, a };
+        self
     }
 
     /// 设置 字体大小
-    pub fn set_font_size(&mut self, size: f32) {
+    pub fn set_font_size(&mut self, size: f32) -> &mut Self {
         self.size = size;
+        self
     }
 
     /// 设置 字体字体
-    pub fn set_font_font(&mut self, widget: font::Weight) {
+    pub fn set_font_font(&mut self, widget: font::Weight) -> &mut Self {
         self.font = widget;
+        self
+    }
+
+    /// 更新内容
+    pub fn update(&mut self, str: String) {
+        self.text = str;
     }
 
     /// 显示方法
-    pub fn view(&self) -> Element<'_, LableMessage> {
+    pub fn view<Message>(&self) -> Element<'static, Message> {
         text(self.text.clone())
             .color(self.color)
             .size(self.size)

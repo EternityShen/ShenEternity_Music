@@ -2,15 +2,12 @@ use iced::widget::column;
 use iced::*;
 
 use super::widgets::album_image::{AlbumImage, AlbumImageMessage};
-use super::widgets::lable::{Lable, LableMessage};
+use super::widgets::lable::Lable;
 
 /// 音乐信息 消息
 #[derive(Debug)]
 pub enum MusicInfoMessage {
     AlbumImageMessage(AlbumImageMessage),
-    TitleLableMessage(LableMessage),
-    ArtistLableMessage(LableMessage),
-    AlbumLableMessage(LableMessage),
 }
 
 /// 音乐信息
@@ -43,18 +40,6 @@ impl MusicInfo {
                     .update(msg)
                     .map(MusicInfoMessage::AlbumImageMessage);
             }
-            MusicInfoMessage::TitleLableMessage(msg) => {
-                self.title.update(msg);
-                Task::none()
-            }
-            MusicInfoMessage::ArtistLableMessage(msg) => {
-                self.artist.update(msg);
-                Task::none()
-            }
-            MusicInfoMessage::AlbumLableMessage(msg) => {
-                self.album.update(msg);
-                Task::none()
-            }
         }
     }
 
@@ -64,9 +49,9 @@ impl MusicInfo {
             .album_image
             .view()
             .map(MusicInfoMessage::AlbumImageMessage);
-        let title = self.title.view().map(MusicInfoMessage::TitleLableMessage);
-        let artist = self.artist.view().map(MusicInfoMessage::ArtistLableMessage);
-        let album = self.album.view().map(MusicInfoMessage::AlbumLableMessage);
+        let title = self.title.view();
+        let artist = self.artist.view();
+        let album = self.album.view();
 
         column![album_image, title, artist, album]
             .align_x(Alignment::Center)
