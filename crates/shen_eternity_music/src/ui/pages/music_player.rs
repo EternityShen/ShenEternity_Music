@@ -1,23 +1,27 @@
-use iced::widget::{container, row, text};
+use iced::widget::{container, row};
 use iced::*;
 
 use crate::ui::components::music_info::{MusicInfo, MusicInfoMessage};
+use crate::ui::components::music_lyric::{MusicLyrics, MusicLyricsMessage};
 
 /// 音乐播放器页面 消息
 #[derive(Debug)]
 pub enum MusicPlayerPageMessage {
     MusicInfoMessage(MusicInfoMessage),
+    MusicLyricsMessage(MusicLyricsMessage),
 }
 
 /// 音乐播放器页面
 pub struct MusicPlayerPage {
     music_info: MusicInfo,
+    music_lyrics: MusicLyrics,
 }
 
 impl Default for MusicPlayerPage {
     fn default() -> Self {
         Self {
             music_info: MusicInfo::default(),
+            music_lyrics: MusicLyrics::default(),
         }
     }
 }
@@ -32,6 +36,12 @@ impl MusicPlayerPage {
                     .update(msg)
                     .map(MusicPlayerPageMessage::MusicInfoMessage);
             }
+            MusicPlayerPageMessage::MusicLyricsMessage(msg) => {
+                return self
+                    .music_lyrics
+                    .update(msg)
+                    .map(MusicPlayerPageMessage::MusicLyricsMessage);
+            }
         }
     }
 
@@ -45,10 +55,14 @@ impl MusicPlayerPage {
         .align_x(Alignment::Center)
         .align_y(Alignment::Center)
         .width(Length::FillPortion(1));
-        let right = container(text!("a"))
-            .align_x(Alignment::Center)
-            .align_y(Alignment::Center)
-            .width(Length::FillPortion(1));
+        let right = container(
+            self.music_lyrics
+                .view()
+                .map(MusicPlayerPageMessage::MusicLyricsMessage),
+        )
+        .align_x(Alignment::Center)
+        .align_y(Alignment::Center)
+        .width(Length::FillPortion(1));
 
         row![left, right]
             .align_y(Alignment::Center)

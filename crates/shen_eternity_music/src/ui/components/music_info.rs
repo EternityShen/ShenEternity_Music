@@ -22,7 +22,7 @@ pub struct MusicInfo {
 impl Default for MusicInfo {
     fn default() -> Self {
         Self {
-            album_image: AlbumImage::default(),
+            album_image: AlbumImage::default().set_border_radius(30.0).take(),
             title: Lable::new(format!("[{}]", "Eternity")),
             artist: Lable::new(format!("<{}>", "Shen")),
             album: Lable::new(format!("《{}》", "ShenEternity")),

@@ -19,6 +19,7 @@ pub struct AlbumImage {
     image_handle: image::Handle,
     width: f32,
     height: f32,
+    border_radius: f32,
     fit: ContentFit,
 }
 
@@ -32,12 +33,18 @@ impl Default for AlbumImage {
             image_handle,
             width: 300.0,
             height: 300.0,
+            border_radius: 0.0,
             fit: ContentFit::Cover,
         }
     }
 }
 
 impl AlbumImage {
+    /// 将 &mut AlbumImage 转换为 AlbumImage
+    pub fn take(&mut self) -> Self {
+        std::mem::take(self)
+    }
+
     /// 更新方法
     pub fn update(&mut self, message: AlbumImageMessage) -> Task<AlbumImageMessage> {
         match message {
@@ -63,18 +70,26 @@ impl AlbumImage {
     }
 
     /// 设置对齐方式
-    pub fn set_fit(&mut self, fit: ContentFit) {
+    pub fn set_fit(&mut self, fit: ContentFit) -> &mut Self {
         self.fit = fit;
+        self
     }
 
     /// 设置宽度
-    pub fn set_width(&mut self, px: f32) {
+    pub fn set_width(&mut self, px: f32) -> &mut Self {
         self.width = px;
+        self
     }
 
     /// 设置高度
-    pub fn set_height(&mut self, px: f32) {
+    pub fn set_height(&mut self, px: f32) -> &mut Self {
         self.height = px;
+        self
+    }
+
+    pub fn set_border_radius(&mut self, px: f32) -> &mut Self {
+        self.border_radius = px;
+        self
     }
 
     /// 显示方法
@@ -82,6 +97,7 @@ impl AlbumImage {
         image(self.image_handle.clone())
             .width(Length::Fixed(self.width))
             .height(Length::Fixed(self.height))
+            .border_radius(self.border_radius)
             .content_fit(self.fit)
             .into()
     }
