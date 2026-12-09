@@ -4,4 +4,14 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-iced = { workspace = true, features = ["canvas", "image", "svg", "debug"] }
+iced = { workspace = true, features = [
+  "canvas",
+  "image",
+  "svg",
+  "debug",
+  "tokio",
+] }
+image = { workspace = true }
+kgmusic_api = { workspace = true }
+tokio = { workspace = true, features = ["full"] }
+reqwest = { workspace = true, features = ["blocking"] }

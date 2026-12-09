@@ -15,7 +15,7 @@ impl Default for Lable {
         Self {
             text: String::from("ShenEternity"),
             color: Color {
-                r: 0.6,
+                r: 0.7,
                 g: 0.3,
                 b: 0.4,
                 a: 1.0,
@@ -32,7 +32,7 @@ impl Lable {
         Self {
             text,
             color: Color {
-                r: 0.6,
+                r: 0.7,
                 g: 0.3,
                 b: 0.4,
                 a: 1.0,
@@ -61,8 +61,9 @@ impl Lable {
     }
 
     /// 更新内容
-    pub fn update(&mut self, str: String) {
+    pub fn update(&mut self, str: String) -> &mut Self {
         self.text = str;
+        self
     }
 
     /// 显示方法

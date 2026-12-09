@@ -87,6 +87,7 @@ impl AlbumImage {
         self
     }
 
+    /// 设置圆角
     pub fn set_border_radius(&mut self, px: f32) -> &mut Self {
         self.border_radius = px;
         self

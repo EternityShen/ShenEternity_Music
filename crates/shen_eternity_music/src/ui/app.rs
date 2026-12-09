@@ -1,6 +1,8 @@
 use iced::widget::stack;
 use iced::*;
 
+use kgmusic_api::{Song, source};
+
 use super::pages::music_player::{MusicPlayerPage, MusicPlayerPageMessage};
 
 #[derive(Debug)]
@@ -9,13 +11,27 @@ pub enum AppMessage {
 }
 
 pub struct App {
+    music_api: source::MusicSource,
     music_player_page: MusicPlayerPage,
 }
 
 impl Default for App {
     fn default() -> Self {
         Self {
+            music_api: source::MusicSource::new("./music_api").expect("音源api初始化失败"),
             music_player_page: MusicPlayerPage::default(),
+        }
+    }
+}
+
+impl App {
+    async fn search(&self, str: &str) -> Vec<Song> {
+        let result = self.music_api.search(str, 10);
+        match result {
+            Ok(songs) => songs,
+            Err(_e) => {
+                vec![]
+            }
         }
     }
 }

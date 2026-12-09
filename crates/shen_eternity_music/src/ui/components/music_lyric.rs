@@ -115,9 +115,9 @@ impl MusicLyrics {
             .map(|(i, l)| {
                 let is_current = i == self.current_idx;
                 let (size, color) = if is_current {
-                    (30.0, Color::from_rgba(0.6, 0.3, 0.4, 1.0))
+                    (33.0, Color::from_rgba(0.6, 0.3, 0.4, 1.0))
                 } else {
-                    (28.0, Color::from_rgba(0.8, 0.8, 0.8, 1.0))
+                    (30.0, Color::from_rgba(0.8, 0.8, 0.8, 1.0))
                 };
 
                 Lable::new(l.str.clone())

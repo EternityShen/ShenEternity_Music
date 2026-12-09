@@ -1,8 +1,9 @@
-use iced::widget::{container, row};
+use iced::widget::{container, row, stack};
 use iced::*;
 
 use crate::ui::components::music_info::{MusicInfo, MusicInfoMessage};
 use crate::ui::components::music_lyric::{MusicLyrics, MusicLyricsMessage};
+use crate::ui::components::widgets::background::BackGround;
 
 /// 音乐播放器页面 消息
 #[derive(Debug)]
@@ -13,6 +14,7 @@ pub enum MusicPlayerPageMessage {
 
 /// 音乐播放器页面
 pub struct MusicPlayerPage {
+    background: BackGround,
     music_info: MusicInfo,
     music_lyrics: MusicLyrics,
 }
@@ -20,6 +22,7 @@ pub struct MusicPlayerPage {
 impl Default for MusicPlayerPage {
     fn default() -> Self {
         Self {
+            background: BackGround::default(),
             music_info: MusicInfo::default(),
             music_lyrics: MusicLyrics::default(),
         }
@@ -64,10 +67,13 @@ impl MusicPlayerPage {
         .align_y(Alignment::Center)
         .width(Length::FillPortion(1));
 
-        row![left, right]
+        let page = row![left, right]
             .align_y(Alignment::Center)
             .width(Fill)
-            .height(Fill)
-            .into()
+            .height(Fill);
+
+        let background = self.background.view::<MusicPlayerPageMessage>();
+
+        stack!(background, page).into()
     }
 }
