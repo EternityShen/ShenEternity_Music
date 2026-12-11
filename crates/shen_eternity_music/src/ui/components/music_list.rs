@@ -1,11 +1,12 @@
 use iced::widget::{Column, scrollable};
 use iced::*;
+use kgmusic_api::Song;
 
 use super::widgets::song_item::{SongItem, SongItemMessage};
 
 #[derive(Debug, Clone)]
 pub enum MusicListMessage {
-    UpdateSongList(Vec<SongItem>),
+    UpdateSongList(Vec<Song>),
     ItemPressed(usize),
 }
 
@@ -15,21 +16,7 @@ pub struct MusicList {
 
 impl Default for MusicList {
     fn default() -> Self {
-        let debug_song_1 = SongItem::new(
-            0,
-            "Eternity".to_string(),
-            "Shen".to_string(),
-            include_bytes!("../../../assets/icon.jpeg").to_vec(),
-        );
-        let debug_song_2 = SongItem::new(
-            1,
-            "Eternity2".to_string(),
-            "Shen2".to_string(),
-            include_bytes!("../../../assets/icon.jpeg").to_vec(),
-        );
-        Self {
-            songs: vec![debug_song_2, debug_song_1],
-        }
+        Self { songs: vec![] }
     }
 }
 
@@ -37,7 +24,13 @@ impl MusicList {
     pub fn update(&mut self, message: MusicListMessage) {
         match message {
             MusicListMessage::UpdateSongList(songs) => {
-                self.songs = songs;
+                let mut song_items = Vec::new();
+                for (index, song) in songs.into_iter().enumerate() {
+                    println!("UpdateSongList: {} - {}", index, song.name);
+                    song_items.push(SongItem::new(index, song.name, song.artist, vec![]));
+                }
+
+                self.songs = song_items;
             }
             MusicListMessage::ItemPressed(id) => {
                 println!("ItemPressed: {}", id);

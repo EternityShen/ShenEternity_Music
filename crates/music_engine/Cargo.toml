@@ -4,4 +4,11 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-rodio = { workspace = true }
+# 跨平台音频输出，负责把 PCM 送到声卡
+cpal = "0.17"
+# 音频容器/编解码，负责把文件/字节解码成 PCM
+symphonia = "0.6"
+# 错误类型
+thiserror = "1"
+
+[dev-dependencies]

@@ -1,10 +1,10 @@
-use iced::widget::{button, column, container, row, text, Space};
-use iced::{
-    Alignment, Background, Border, Element, Length, Shadow, Task, Theme,
-};
+use iced::widget::{Space, button, column, container, row, text};
+use iced::{Alignment, Background, Border, Element, Length, Shadow, Task, Theme};
 
 use kgmusic_api::{Song, source};
 
+use super::components::music_list::MusicListMessage;
+use super::components::search_bar::SearchBarMessage;
 use super::pages::about::{AboutPage, AboutPageMessage};
 use super::pages::music_player::{MusicPlayerPage, MusicPlayerPageMessage};
 use super::pages::songs_list::{SongsListPage, SongsListPageMessage};
@@ -49,7 +49,7 @@ pub struct App {
 impl Default for App {
     fn default() -> Self {
         let music_api = source::MusicSource::new("./music_api").expect("音源api初始化失败");
-        
+
         Self {
             music_player_page: MusicPlayerPage::default(),
             songs_list_page: SongsListPage::default(),
@@ -60,17 +60,17 @@ impl Default for App {
     }
 }
 
-impl App {
-    async fn search(&self, str: &str) -> Vec<Song> {
-        let result = self.music_api.search(str, 10);
-        match result {
-            Ok(songs) => songs,
-            Err(_e) => {
-                vec![]
-            }
+fn search(api: source::MusicSource, str: String) -> Vec<Song> {
+    let result = api.search(&str, 10);
+    match result {
+        Ok(songs) => songs,
+        Err(_e) => {
+            vec![]
         }
     }
+}
 
+impl App {
     pub fn update(&mut self, message: AppMessage) -> Task<AppMessage> {
         match message {
             AppMessage::MusicPlayerPageMessage(msg) => {
@@ -79,10 +79,33 @@ impl App {
                     .update(msg)
                     .map(AppMessage::MusicPlayerPageMessage);
             }
-            AppMessage::SongsListPageMessage(msg) => {
-                self.songs_list_page.update(msg);
-                Task::none()
-            }
+            AppMessage::SongsListPageMessage(msg) => match msg {
+                SongsListPageMessage::SearchBarMessage(msg) => match msg {
+                    SearchBarMessage::SearchPressed => {
+                        let search_value = self.songs_list_page.search_bar.take_value();
+                        let api = self.music_api.clone();
+                        Task::perform(async move { search(api, search_value) }, |songs| {
+                            AppMessage::SongsListPageMessage(
+                                SongsListPageMessage::MusicListMessage(
+                                    MusicListMessage::UpdateSongList(songs),
+                                ),
+                            )
+                        })
+                    }
+                    SearchBarMessage::InputChanged(msg) => {
+                        self.songs_list_page
+                            .update(SongsListPageMessage::SearchBarMessage(
+                                SearchBarMessage::InputChanged(msg),
+                            ));
+                        Task::none()
+                    }
+                },
+                SongsListPageMessage::MusicListMessage(msg) => {
+                    self.songs_list_page
+                        .update(SongsListPageMessage::MusicListMessage(msg));
+                    Task::none()
+                }
+            },
             AppMessage::AboutPageMessage(msg) => {
                 return self
                     .about_page
@@ -106,19 +129,12 @@ impl App {
                 .music_player_page
                 .view()
                 .map(AppMessage::MusicPlayerPageMessage),
-            CurrentPage::About => self
-                .about_page
-                .view()
-                .map(AppMessage::AboutPageMessage),
+            CurrentPage::About => self.about_page.view().map(AppMessage::AboutPageMessage),
         };
 
         let nav_bar = self.nav_bar();
 
-        column![
-            nav_bar,
-            current_page_view,
-        ]
-        .into()
+        column![nav_bar, current_page_view,].into()
     }
 
     /// 活跃按钮样式
@@ -161,17 +177,22 @@ impl App {
     }
 
     /// 创建导航按钮
-    fn nav_button<'a>(&self, label: &'a str, page: CurrentPage, is_active: bool) -> Element<'a, AppMessage> {
+    fn nav_button<'a>(
+        &self,
+        label: &'a str,
+        page: CurrentPage,
+        is_active: bool,
+    ) -> Element<'a, AppMessage> {
         let btn = button(text(label).size(16))
             .on_press(AppMessage::SwitchPage(page))
             .padding([10, 20]);
-        
+
         let btn = if is_active {
             btn.style(Self::active_button_style)
         } else {
             btn.style(Self::inactive_button_style)
         };
-        
+
         btn.into()
     }
 
@@ -179,14 +200,26 @@ impl App {
     fn nav_bar(&self) -> Element<'_, AppMessage> {
         container(
             row![
-                self.nav_button("歌单", CurrentPage::SongsList, self.current_page == CurrentPage::SongsList),
+                self.nav_button(
+                    "歌单",
+                    CurrentPage::SongsList,
+                    self.current_page == CurrentPage::SongsList
+                ),
                 Space::new().width(10),
-                self.nav_button("播放器", CurrentPage::MusicPlayer, self.current_page == CurrentPage::MusicPlayer),
+                self.nav_button(
+                    "播放器",
+                    CurrentPage::MusicPlayer,
+                    self.current_page == CurrentPage::MusicPlayer
+                ),
                 Space::new().width(10),
-                self.nav_button("关于", CurrentPage::About, self.current_page == CurrentPage::About),
+                self.nav_button(
+                    "关于",
+                    CurrentPage::About,
+                    self.current_page == CurrentPage::About
+                ),
             ]
             .align_y(Alignment::Center)
-            .padding([10, 20])
+            .padding([10, 20]),
         )
         .width(Length::Fill)
         .style(Self::nav_container_style)
@@ -195,11 +228,7 @@ impl App {
 }
 
 pub fn run_app() {
-    iced::application(
-        || (App::default(), Task::none()),
-        App::update,
-        App::view,
-    )
-    .run()
-    .expect("App运行失败");
+    iced::application(|| (App::default(), Task::none()), App::update, App::view)
+        .run()
+        .expect("App运行失败");
 }
