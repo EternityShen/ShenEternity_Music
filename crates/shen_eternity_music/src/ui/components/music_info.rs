@@ -1,14 +1,12 @@
 use iced::widget::column;
 use iced::*;
 
-use super::widgets::album_image::{AlbumImage, AlbumImageMessage};
+use super::widgets::album_image::AlbumImage;
 use super::widgets::lable::Lable;
 
 /// 音乐信息 消息
-#[derive(Debug)]
-pub enum MusicInfoMessage {
-    AlbumImageMessage(AlbumImageMessage),
-}
+#[derive(Debug, Clone)]
+pub enum MusicInfoMessage {}
 
 /// 音乐信息
 #[derive(Debug, Clone)]
@@ -33,22 +31,12 @@ impl Default for MusicInfo {
 impl MusicInfo {
     /// 更新方法
     pub fn update(&mut self, message: MusicInfoMessage) -> Task<MusicInfoMessage> {
-        match message {
-            MusicInfoMessage::AlbumImageMessage(msg) => {
-                return self
-                    .album_image
-                    .update(msg)
-                    .map(MusicInfoMessage::AlbumImageMessage);
-            }
-        }
+        match message {}
     }
 
     /// 显示方法
     pub fn view(&self) -> Element<'_, MusicInfoMessage> {
-        let album_image = self
-            .album_image
-            .view()
-            .map(MusicInfoMessage::AlbumImageMessage);
+        let album_image = self.album_image.view();
         let title = self.title.view();
         let artist = self.artist.view();
         let album = self.album.view();

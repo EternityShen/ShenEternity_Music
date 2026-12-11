@@ -6,7 +6,7 @@ use crate::ui::components::music_lyric::{MusicLyrics, MusicLyricsMessage};
 use crate::ui::components::widgets::background::BackGround;
 
 /// 音乐播放器页面 消息
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum MusicPlayerPageMessage {
     MusicInfoMessage(MusicInfoMessage),
     MusicLyricsMessage(MusicLyricsMessage),

@@ -42,6 +42,11 @@ impl Lable {
         }
     }
 
+    /// 将 &mut Lable 转换为 Lable
+    pub fn take(&mut self) -> Self {
+        std::mem::take(self)
+    }
+
     /// 设置 颜色
     pub fn set_color(&mut self, r: f32, g: f32, b: f32, a: f32) -> &mut Self {
         self.color = Color { r, g, b, a };

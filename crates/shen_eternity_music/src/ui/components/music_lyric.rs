@@ -14,7 +14,7 @@ struct Lyric {
 }
 
 /// 音乐歌词 消息
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum MusicLyricsMessage {
     UpdateLyrics(Vec<(f32, String)>),
     UpdateTime(f32),
