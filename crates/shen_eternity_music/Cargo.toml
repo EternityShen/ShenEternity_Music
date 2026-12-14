@@ -14,4 +14,4 @@ iced = { workspace = true, features = [
 image = { workspace = true }
 kgmusic_api = { workspace = true }
 tokio = { workspace = true, features = ["full"] }
-reqwest = { workspace = true, features = ["blocking"] }
+reqwest = { version = "0.13.5", features = ["blocking"] }
