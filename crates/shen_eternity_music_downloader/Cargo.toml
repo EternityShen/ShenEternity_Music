@@ -1,0 +1,9 @@
+[package]
+name = "shen_eternity_music_downloader"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+kgmusic_api = {workspace = true}
+tokio = { workspace = true, features = ["full"] }
+reqwest = { version = "0.13.5", features = ["blocking"] }
