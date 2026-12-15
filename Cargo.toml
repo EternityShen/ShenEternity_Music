@@ -3,8 +3,7 @@ resolver = "3"
 members = ["crates/*"]
 
 [workspace.dependencies]
-tokio = "1.54.1"
+tokio = "1.54.2"
 iced = "0.14.0"
 image = "0.25.10"
 kgmusic_api = { path = "../kgmusic_api" }
-reqwest = "0.13.5"
