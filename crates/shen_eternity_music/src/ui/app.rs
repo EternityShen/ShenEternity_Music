@@ -1,37 +1,47 @@
-use iced::widget::{column, row, text};
+use iced::widget::stack;
 use iced::*;
 
-#[derive(Debug)]
-pub enum AppMessage {}
+use super::pages::about::{About, AboutMessage};
+use super::pages::home::{Home, HomeMessage};
+use super::pages::music_player::{MusicPlayer, MusicPlayerMessage};
 
 #[derive(Default)]
-pub struct App {}
+enum Page {
+    #[default]
+    Home,
+    MusicPlayer,
+    About,
+}
+
+#[derive(Debug)]
+pub enum AppMessage {
+    MusicPlayerPageMessage(MusicPlayerMessage),
+    AboutPageMessage(AboutMessage),
+    HomePageMessage(HomeMessage),
+}
+
+#[derive(Default)]
+pub struct App {
+    page: Page,
+    music_player_page: MusicPlayer,
+    about_page: About,
+    home_page: Home,
+}
 
 impl App {
     pub fn update(&mut self, message: AppMessage) {
         match message {}
     }
     pub fn view(&self) -> Element<'_, AppMessage> {
-        column![
-            row![
-                text("ShenEternityMessage")
-                    .size(50.0)
-                    .color(Color {
-                        r: 0.7,
-                        g: 0.5,
-                        b: 0.6,
-                        a: 1.0
-                    })
-                    .align_y(Center)
-                    .align_x(Center)
-            ]
-            .height(Fill)
-            .align_y(Center)
-        ]
-        .width(Fill)
-        .height(Fill)
-        .align_x(Center)
-        .into()
+        let page = match self.page {
+            Page::Home => self.home_page.view().map(AppMessage::HomePageMessage),
+            Page::MusicPlayer => self
+                .music_player_page
+                .view()
+                .map(AppMessage::MusicPlayerPageMessage),
+            Page::About => self.about_page.view().map(AppMessage::AboutPageMessage),
+        };
+        stack!(page).into()
     }
 }
 
