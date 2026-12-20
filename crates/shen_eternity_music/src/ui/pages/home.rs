@@ -1,18 +1,24 @@
-use iced::widget::{column, row, text};
+use iced::widget::{column, row, stack, text};
 use iced::*;
+
+use crate::ui::components::my_background::MyBackGround;
 
 #[derive(Debug)]
 pub enum HomeMessage {}
 
 #[derive(Default)]
-pub struct Home {}
+pub struct Home {
+    background: MyBackGround,
+}
 
 impl Home {
     pub fn update(&mut self, message: HomeMessage) {
         match message {}
     }
     pub fn view(&self) -> Element<'_, HomeMessage> {
-        column![
+        let background = self.background.view::<HomeMessage>();
+
+        let page = column![
             row![
                 text("Home")
                     .size(50.0)
@@ -30,7 +36,8 @@ impl Home {
         ]
         .width(Fill)
         .height(Fill)
-        .align_x(Center)
-        .into()
+        .align_x(Center);
+
+        stack!(background, page).into()
     }
 }

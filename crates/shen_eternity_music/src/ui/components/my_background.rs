@@ -1,0 +1,40 @@
+use iced::widget::{container, image, space, stack};
+use iced::*;
+
+pub struct MyBackGround {
+    image: image::Handle,
+}
+
+impl Default for MyBackGround {
+    fn default() -> Self {
+        let image =
+            image::Handle::from_bytes(include_bytes!("../../../assets/background.webp").to_vec());
+        Self { image }
+    }
+}
+
+impl MyBackGround {
+    pub fn view<Message: 'static>(&self) -> Element<'static, Message> {
+        let image = image(self.image.clone())
+            .width(Fill)
+            .height(Fill)
+            .content_fit(ContentFit::Cover);
+        let mid = container(space::horizontal())
+            .width(Fill)
+            .height(Fill)
+            .style(|_theme| container::Style {
+                text_color: None,
+                background: Some(Background::Color(Color {
+                    r: 0.1,
+                    g: 0.1,
+                    b: 0.1,
+                    a: 0.08,
+                })),
+                border: Border::default(),
+                shadow: Shadow::default(),
+                snap: false,
+            });
+
+        stack!(image, mid).into()
+    }
+}
