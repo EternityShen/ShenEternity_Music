@@ -1,7 +1,8 @@
-use iced::widget::{column, row, stack, text};
+use iced::widget::{container, row, space, stack};
 use iced::*;
 
 use crate::ui::components::my_background::MyBackGround;
+use crate::ui::components::user_msg_panel::UserMsgPanel;
 
 #[derive(Debug)]
 pub enum HomeMessage {}
@@ -9,34 +10,26 @@ pub enum HomeMessage {}
 #[derive(Default)]
 pub struct Home {
     background: MyBackGround,
+    user_msg_panel: UserMsgPanel,
 }
 
 impl Home {
     pub fn update(&mut self, message: HomeMessage) {
         match message {}
     }
+
     pub fn view(&self) -> Element<'_, HomeMessage> {
         let background = self.background.view::<HomeMessage>();
 
-        let page = column![
-            row![
-                text("Home")
-                    .size(50.0)
-                    .color(Color {
-                        r: 0.7,
-                        g: 0.5,
-                        b: 0.6,
-                        a: 1.0
-                    })
-                    .align_y(Center)
-                    .align_x(Center)
-            ]
-            .height(Fill)
-            .align_y(Center)
-        ]
-        .width(Fill)
-        .height(Fill)
-        .align_x(Center);
+        let right = container(self.user_msg_panel.view::<HomeMessage>())
+            .width(Length::FillPortion(1))
+            .height(Fill);
+
+        let left = container(space::horizontal())
+            .width(Length::FillPortion(2))
+            .height(Fill);
+
+        let page = row![right, left].padding(10.0).spacing(10.0);
 
         stack!(background, page).into()
     }
