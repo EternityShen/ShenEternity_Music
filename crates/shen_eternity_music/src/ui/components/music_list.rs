@@ -4,22 +4,22 @@ use iced::*;
 use crate::ui::styles;
 
 #[derive(Debug)]
-pub enum MusicListPanelMessage {}
+pub enum MusicListMessage {}
 
-pub struct MusicListPanel {}
+pub struct MusicList {}
 
-impl Default for MusicListPanel {
+impl Default for MusicList {
     fn default() -> Self {
         Self {}
     }
 }
 
-impl MusicListPanel {
-    pub fn update(&mut self, message: MusicListPanelMessage) {
+impl MusicList {
+    pub fn update(&mut self, message: MusicListMessage) {
         match message {}
     }
 
-    pub fn view(&self) -> Element<'_, MusicListPanelMessage> {
+    pub fn view(&self) -> Element<'_, MusicListMessage> {
         container(space::horizontal())
             .style(styles::container::panel)
             .width(Fill)

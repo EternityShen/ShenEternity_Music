@@ -3,15 +3,15 @@ use iced::*;
 
 use crate::ui::styles;
 
-pub struct UserMsgPanel {}
+pub struct UserMsg {}
 
-impl Default for UserMsgPanel {
+impl Default for UserMsg {
     fn default() -> Self {
         Self {}
     }
 }
 
-impl UserMsgPanel {
+impl UserMsg {
     pub fn view<Message: 'static>(&self) -> Element<'static, Message> {
         container(space::horizontal())
             .style(styles::container::panel)

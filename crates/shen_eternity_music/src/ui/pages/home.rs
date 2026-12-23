@@ -1,23 +1,23 @@
 use iced::widget::{column, container, row, space, stack};
 use iced::*;
 
-use crate::ui::components::current_play_list::{CurrentPlayPanel, CurrentPlayPanelMessage};
-use crate::ui::components::music_list::{MusicListPanel, MusicListPanelMessage};
+use crate::ui::components::current_play_list::{CurrentPlay, CurrentPlaylMessage};
+use crate::ui::components::music_list::{MusicList, MusicListMessage};
 use crate::ui::components::my_background::MyBackGround;
-use crate::ui::components::user_msg_panel::UserMsgPanel;
+use crate::ui::components::user_msg_panel::UserMsg;
 
 #[derive(Debug)]
 pub enum HomeMessage {
-    CurrentPlayPanelMessage(CurrentPlayPanelMessage),
-    MusicListPanelMessage(MusicListPanelMessage),
+    CurrentPlayPanelMessage(CurrentPlaylMessage),
+    MusicListPanelMessage(MusicListMessage),
 }
 
 #[derive(Default)]
 pub struct Home {
     background: MyBackGround,
-    user_msg_panel: UserMsgPanel,
-    current_play_panel: CurrentPlayPanel,
-    music_list_panel: MusicListPanel,
+    user_msg_panel: UserMsg,
+    current_play_panel: CurrentPlay,
+    music_list_panel: MusicList,
 }
 
 impl Home {
