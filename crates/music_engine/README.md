@@ -3,7 +3,7 @@
 基于 [cpal](https://crates.io/crates/cpal) + [symphonia](https://crates.io/crates/symphonia) 的 Rust 音频播放引擎库。
 
 - `cpal`：把 PCM 数据送到声卡（跨平台输出流）
-- `symphonia`：把音频文件/字节解码成 `f32` PCM（MP3、FLAC、OGG、WAV 等常见格式）
+- `symphonia`：把音频文件/字节解码成 `f32` PCM（MP3、FLAC、OGG、WAV、AAC/.aac、M4A/.m4a 等常见格式）
 
 ## 功能
 
@@ -68,6 +68,13 @@ AudioSource  ->  Decoder(symphonia)  ->  PCM 缓冲区  ->  cpal 输出流 -> �
 ```bash
 cargo run --example play <音频文件路径>
 ```
+
+> **注意**：本环境中 `~/.cargo` 是只读的，cargo 需要一个可写的 `CARGO_HOME` 来解压依赖。工作区内已预置 `.cargo_home`，使用前请先导出：
+> ```bash
+> export CARGO_HOME="$PWD/.cargo_home"
+> cargo run --example play <音频文件路径>
+> ```
+> 在普通可写的系统环境中，直接使用 `cargo` 即可，无需此设置。
 
 ## 许可
 

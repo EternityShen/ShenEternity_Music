@@ -7,7 +7,8 @@ edition = "2024"
 # 跨平台音频输出，负责把 PCM 送到声卡
 cpal = "0.17"
 # 音频容器/编解码，负责把文件/字节解码成 PCM
-symphonia = "0.6"
+# 启用常见音乐格式：aac/.aac, isomp4/.m4a/.mp4, mp3/.mp3
+symphonia = { version = "0.6", features = ["aac", "isomp4", "mp3"] }
 # 错误类型
 thiserror = "1"
 
