@@ -4,22 +4,22 @@ use iced::*;
 use crate::ui::styles;
 
 #[derive(Debug)]
-pub enum CurrentPlaylMessage {}
+pub enum CurrentPlaylistMessage {}
 
-pub struct CurrentPlay {}
+pub struct CurrentPlayList {}
 
-impl Default for CurrentPlay {
+impl Default for CurrentPlayList {
     fn default() -> Self {
         Self {}
     }
 }
 
-impl CurrentPlay {
-    pub fn update(&mut self, message: CurrentPlaylMessage) {
+impl CurrentPlayList {
+    pub fn update(&mut self, message: CurrentPlaylistMessage) {
         match message {}
     }
 
-    pub fn view(&self) -> Element<'_, CurrentPlaylMessage> {
+    pub fn view(&self) -> Element<'_, CurrentPlaylistMessage> {
         container(space::horizontal())
             .style(styles::container::panel)
             .width(Fill)

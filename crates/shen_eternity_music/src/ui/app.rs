@@ -30,7 +30,11 @@ pub struct App {
 
 impl App {
     pub fn update(&mut self, message: AppMessage) {
-        match message {}
+        match message {
+            AppMessage::HomePageMessage(msg) => {
+                self.home_page.update(msg);
+            }
+        }
     }
     pub fn view(&self) -> Element<'_, AppMessage> {
         let page = match self.page {
