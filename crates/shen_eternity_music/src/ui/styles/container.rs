@@ -18,7 +18,7 @@ const BORDERCOLOR: Color = Color {
 
 const BORDERWIDHT: f32 = 3.0;
 
-const RADIUS: f32 = 30.0;
+const RADIUS: f32 = 20.0;
 
 pub fn panel(_theme: &Theme) -> Style {
     Style {
