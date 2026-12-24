@@ -4607,6 +4607,7 @@ dependencies = [
 name = "shen_eternity_music"
 version = "0.1.0"
 dependencies = [
+ "chrono",
  "iced",
  "image",
  "tokio",

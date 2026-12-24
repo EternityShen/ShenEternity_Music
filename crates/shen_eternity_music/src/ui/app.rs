@@ -29,6 +29,14 @@ pub struct App {
 }
 
 impl App {
+    pub fn subscription(&self) -> Subscription<AppMessage> {
+        Subscription::batch(vec![
+            self.home_page
+                .subscription()
+                .map(AppMessage::HomePageMessage),
+        ])
+    }
+
     pub fn update(&mut self, message: AppMessage) {
         match message {
             AppMessage::HomePageMessage(msg) => {
@@ -51,6 +59,7 @@ impl App {
 
 pub fn run_app() {
     application(App::default, App::update, App::view)
+        .subscription(App::subscription)
         .run()
         .expect("ShenEternityMusic运行失败")
 }

@@ -27,6 +27,14 @@ pub struct Home {
 }
 
 impl Home {
+    pub fn subscription(&self) -> Subscription<HomeMessage> {
+        Subscription::batch(vec![
+            self.time_panel
+                .subscription()
+                .map(HomeMessage::TimePanelMessage),
+        ])
+    }
+
     pub fn update(&mut self, message: HomeMessage) {
         match message {
             HomeMessage::MusicListPanelMessage(msg) => {
@@ -70,11 +78,11 @@ impl Home {
                 .map(HomeMessage::CurrentPlayMessage),
         )
         .width(Fill)
-        .height(Length::FillPortion(1));
+        .height(Length::FillPortion(2));
 
         let user_msg = container(self.user_msg_panel.view::<HomeMessage>())
             .width(Fill)
-            .height(Length::FillPortion(1));
+            .height(Length::FillPortion(2));
 
         let right = container(
             column![music_list, current_play_list]
