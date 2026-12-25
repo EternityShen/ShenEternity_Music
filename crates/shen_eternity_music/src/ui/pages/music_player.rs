@@ -2,6 +2,7 @@ use iced::widget::{column, container, image, row, text};
 use iced::*;
 
 use crate::ui::components::widgets::lyrics::Lyrics;
+use crate::ui::components::widgets::play_mode::{PlayMode, PlayModeMessage};
 use crate::ui::components::widgets::porgres_bar::{ProgressBar, ProgressBarMessage};
 use crate::utils::music::MusicItem;
 
@@ -9,11 +10,13 @@ use crate::utils::music::MusicItem;
 pub enum MusicPlayerPageMessage {
     TogglePlayPause,
     ProgressBar(ProgressBarMessage),
+    PlayMode(PlayModeMessage),
 }
 
 pub struct MusicPlayerPage {
     progress_bar: ProgressBar,
     lyrics: Lyrics,
+    play_mode: PlayMode,
     current_music: Option<MusicItem>,
     cached_image: Option<iced::widget::image::Handle>,
     is_playing: bool,
@@ -21,11 +24,18 @@ pub struct MusicPlayerPage {
     duration: Option<std::time::Duration>,
 }
 
+impl MusicPlayerPage {
+    pub fn play_mode(&self) -> crate::ui::components::widgets::play_mode::Mode {
+        self.play_mode.mode()
+    }
+}
+
 impl Default for MusicPlayerPage {
     fn default() -> Self {
         Self {
             progress_bar: ProgressBar::new(),
             lyrics: Lyrics::new(),
+            play_mode: PlayMode::default(),
             current_music: None,
             cached_image: None,
             is_playing: false,
@@ -81,6 +91,17 @@ impl MusicPlayerPage {
                     None
                 }
             }
+            MusicPlayerPageMessage::PlayMode(msg) => {
+                match msg {
+                    PlayModeMessage::List => {
+                        self.play_mode.set_mode(crate::ui::components::widgets::play_mode::Mode::ListCycle);
+                    }
+                    PlayModeMessage::Cycle => {
+                        self.play_mode.set_mode(crate::ui::components::widgets::play_mode::Mode::SingleCycle);
+                    }
+                }
+                None
+            }
         }
     }
 
@@ -121,6 +142,7 @@ impl MusicPlayerPage {
                     self.progress_bar
                         .view()
                         .map(MusicPlayerPageMessage::ProgressBar),
+                    self.play_mode.view().map(MusicPlayerPageMessage::PlayMode)
                 ]
                 .spacing(15.0)
                 .align_x(Alignment::Center)

@@ -180,6 +180,64 @@ impl App {
                 self.home_page.set_position(self.engine.position());
                 self.home_page.set_duration(self.engine.duration());
                 self.home_page.set_play_state(self.engine.state());
+
+                if let Some(dur) = self.engine.duration() {
+                    let pos = self.engine.position();
+                    if pos >= dur {
+                        let play_mode = self.music_player_page.play_mode();
+                        match play_mode {
+                            crate::ui::components::widgets::play_mode::Mode::SingleCycle => {
+                                if let Err(e) = self.engine.stop() {
+                                    println!("单曲循环 stop 失败: {}", e);
+                                }
+                                if let Err(e) = self.engine.seek(std::time::Duration::ZERO) {
+                                    println!("单曲循环 seek 失败: {}", e);
+                                }
+                                if let Err(e) = self.engine.play() {
+                                    println!("单曲循环播放失败: {}", e);
+                                }
+                                self.music_player_page
+                                    .set_position(std::time::Duration::ZERO);
+                                self.home_page.set_position(std::time::Duration::ZERO);
+                            }
+                            crate::ui::components::widgets::play_mode::Mode::ListCycle => {
+                                let current_idx = self.current_music_index.unwrap_or(0);
+                                let new_idx = if current_idx + 1 < self.playlist.len() {
+                                    current_idx + 1
+                                } else {
+                                    0
+                                };
+                                if let Some(music) = self.playlist.get(new_idx).cloned() {
+                                    self.current_music = Some(music.clone());
+                                    self.current_music_index = Some(new_idx);
+                                    if !music.image.is_empty() {
+                                        self.background.set_image(music.image.clone());
+                                    } else {
+                                        self.background.reset_default();
+                                    }
+                                    if let Err(e) = self.engine.load(&music.path, music.duration) {
+                                        println!("自动下一首加载失败: {}", e);
+                                    }
+                                    if let Err(e) = self.engine.play() {
+                                        println!("自动下一首播放失败: {}", e);
+                                    }
+                                    self.music_player_page.set_music(music.clone());
+                                    self.music_player_page.set_state(self.engine.state());
+                                    self.music_player_page.set_duration(music.duration);
+
+                                    self.home_page.set_current_music(&music);
+                                    self.home_page.set_play_state(self.engine.state());
+                                    self.home_page.set_duration(music.duration);
+                                    self.home_page.set_position(std::time::Duration::ZERO);
+
+                                    self.home_page.update(HomeMessage::MusicListPanelMessage(
+                                        MusicListMessage::ItemSelected(new_idx),
+                                    ));
+                                }
+                            }
+                        }
+                    }
+                }
             }
             AppMessage::MusicPlayerPageMessage(msg) => match msg {
                 MusicPlayerPageMessage::TogglePlayPause => {
@@ -193,6 +251,19 @@ impl App {
                     if let Some(seek_secs) = self
                         .music_player_page
                         .update(MusicPlayerPageMessage::ProgressBar(msg))
+                    {
+                        if let Err(e) = self
+                            .engine
+                            .seek(std::time::Duration::from_secs_f64(seek_secs as f64))
+                        {
+                            println!("Seek 失败: {}", e);
+                        }
+                    }
+                }
+                MusicPlayerPageMessage::PlayMode(msg) => {
+                    if let Some(seek_secs) = self
+                        .music_player_page
+                        .update(MusicPlayerPageMessage::PlayMode(msg))
                     {
                         if let Err(e) = self
                             .engine
