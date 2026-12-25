@@ -6,5 +6,6 @@ members = ["crates/*"]
 chrono = "0.4.46"
 iced = "0.14.0"
 image = "0.25.10"
+lofty = "0.7"
 music_engine = { path = "./crates/music_engine" }
 tokio = "1.54.2"
