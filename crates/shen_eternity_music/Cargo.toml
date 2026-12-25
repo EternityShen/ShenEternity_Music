@@ -5,21 +5,20 @@ edition = "2024"
 
 [dependencies]
 chrono = { workspace = true }
-lofty = { workspace = true }
-music_engine = { workspace = true }
+dirs = "5"
 iced = {
   workspace = true,
   features = [
     "canvas",
-    "debug",
     "image",
     "svg",
     "tokio",
   ]
 }
 image = { workspace = true }
+lofty = { workspace = true }
+music_engine = { workspace = true }
+rfd = "0.13"
+serde = { version = "1", features = ["derive"] }
 tokio = { workspace = true, features = ["full"] }
 toml = "0.8"
-serde = { version = "1", features = ["derive"] }
-rfd = "0.13"
-dirs = "5"

@@ -66,8 +66,12 @@ impl About {
             about_text,
             row![zz_wechat_image, zz_zfb_image]
                 .spacing(30.0)
-                .align_y(Center)
+                .align_y(Center),
+            text("如果乐意,请小的喝杯咖啡呗. OvO :)")
+                .size(20.0)
+                .color(TEXTCOLOR)
         ]
+        .spacing(10.0)
         .align_x(Center);
 
         container(content)
