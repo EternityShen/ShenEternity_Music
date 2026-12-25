@@ -8,6 +8,7 @@ use symphonia::core::io::MediaSourceStream;
 use symphonia::core::meta::MetadataOptions;
 use symphonia::core::formats::probe::Hint;
 use symphonia::core::units::Time;
+use symphonia::core::meta::RawValue;
 use symphonia::default::{get_codecs, get_probe};
 
 use crate::error::{MusicError, Result};
@@ -43,7 +44,7 @@ impl Decoder {
 
         let hint = Hint::new();
         let probe = get_probe();
-        let format = probe
+        let mut format = probe
             .probe(
                 &hint,
                 mss,
@@ -82,8 +83,27 @@ impl Decoder {
         let decoder = (registered.factory)(params, &AudioDecoderOptions::default())
             .map_err(MusicError::Symphonia)?;
 
-        // 时长可从容器元资料获取，此处暂不解析（保持 None，由上层兜底）
-        let duration: Option<Duration> = None;
+        // 时长从容器元资料的 duration 标签中获取
+        let duration = format.metadata().current().and_then(|rev| {
+            rev.media.tags.iter().find_map(|tag| {
+                let key = tag.raw.key.to_lowercase();
+                if key == "duration" || key == "length" || key == "tlen" {
+                    match &tag.raw.value {
+                        RawValue::UnsignedInt(secs) => Some(Duration::from_secs(*secs)),
+                        RawValue::SignedInt(secs) if *secs > 0 => {
+                            Some(Duration::from_secs(*secs as u64))
+                        }
+                        RawValue::Float(secs) => Some(Duration::from_secs_f64(*secs)),
+                        RawValue::String(s) => {
+                            s.trim().parse::<f64>().ok().map(Duration::from_secs_f64)
+                        }
+                        _ => None,
+                    }
+                } else {
+                    None
+                }
+            })
+        });
 
         Ok(Self {
             format,

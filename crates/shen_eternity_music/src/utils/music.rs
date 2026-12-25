@@ -1,7 +1,8 @@
 use lofty::TaggedFile;
-use lofty::{Accessor, read_from_path};
+use lofty::{Accessor, AudioFile, read_from_path};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 #[derive(Debug, Clone)]
 pub struct MusicItem {
@@ -10,6 +11,7 @@ pub struct MusicItem {
     pub title: String,
     pub artist: String,
     pub album: String,
+    pub duration: Option<Duration>,
     pub lyrics_path: Option<PathBuf>,
 }
 
@@ -74,6 +76,8 @@ fn parse_audio_file(path: &Path) -> Option<MusicItem> {
         .map(|picture| picture.data().to_vec())
         .unwrap_or_default();
 
+    let duration = tagged_file.properties().duration();
+
     let lyrics_path = find_lyrics_path(path);
 
     Some(MusicItem {
@@ -82,6 +86,7 @@ fn parse_audio_file(path: &Path) -> Option<MusicItem> {
         title,
         artist,
         album,
+        duration: Some(duration),
         lyrics_path,
     })
 }
