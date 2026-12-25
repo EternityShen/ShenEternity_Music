@@ -33,3 +33,17 @@ pub fn panel(_theme: &Theme) -> Style {
         snap: false,
     }
 }
+
+pub fn item(_theme: &Theme) -> Style {
+    Style {
+        text_color: None,
+        background: Some(iced::Background::Color(BGCOLOR)),
+        border: Border {
+            color: BORDERCOLOR,
+            width: 1.0,
+            radius: 10.0.into(),
+        },
+        shadow: Shadow::default(),
+        snap: false,
+    }
+}
