@@ -1,7 +1,7 @@
 use iced::widget::stack;
 use iced::*;
 
-use super::pages::about::{About, AboutMessage};
+use super::pages::about::About;
 use super::pages::home::{Home, HomeMessage};
 use super::pages::music_player::{MusicPlayerPage, MusicPlayerPageMessage};
 use crate::player::{MusicPlayer as EnginePlayer, PlayerMessage};
@@ -24,7 +24,6 @@ use iced::keyboard;
 #[derive(Debug)]
 pub enum AppMessage {
     MusicPlayerPageMessage(MusicPlayerPageMessage),
-    AboutPageMessage(AboutMessage),
     HomePageMessage(HomeMessage),
     PlayerMessage(PlayerMessage),
     KeyPressed(keyboard::Key),
@@ -274,7 +273,6 @@ impl App {
                     }
                 }
             },
-            AppMessage::AboutPageMessage(_) => {}
             AppMessage::UserMsgCommand(_) => {}
             AppMessage::AvatarSelected(_) => {}
             AppMessage::KeyPressed(key) => {
@@ -431,7 +429,7 @@ impl App {
                 .music_player_page
                 .view()
                 .map(AppMessage::MusicPlayerPageMessage),
-            Page::About => self.about_page.view().map(AppMessage::AboutPageMessage),
+            Page::About => self.about_page.view(),
         };
 
         let background = self.background.view::<AppMessage>();
