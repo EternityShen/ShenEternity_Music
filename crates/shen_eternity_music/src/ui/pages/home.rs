@@ -1,8 +1,7 @@
-use iced::widget::{column, container, row, space, stack};
+use iced::widget::{column, container, row, stack};
 use iced::*;
 
 use crate::ui::components::current_play::{CurrentPlay, CurrentPlaylMessage};
-use crate::ui::components::current_play_list::{CurrentPlayList, CurrentPlaylistMessage};
 use crate::ui::components::music_list::{MusicList, MusicListMessage};
 use crate::ui::components::my_background::MyBackGround;
 use crate::ui::components::time::{Time, TimeMessage};
@@ -10,7 +9,6 @@ use crate::ui::components::user_msg_panel::UserMsg;
 
 #[derive(Debug)]
 pub enum HomeMessage {
-    CurrentPlayPanelMessage(CurrentPlaylistMessage),
     MusicListPanelMessage(MusicListMessage),
     TimePanelMessage(TimeMessage),
     CurrentPlayMessage(CurrentPlaylMessage),
@@ -20,7 +18,6 @@ pub enum HomeMessage {
 pub struct Home {
     background: MyBackGround,
     user_msg_panel: UserMsg,
-    current_play_list_panel: CurrentPlayList,
     music_list_panel: MusicList,
     time_panel: Time,
     current_play_panel: CurrentPlay,
@@ -40,9 +37,7 @@ impl Home {
             HomeMessage::MusicListPanelMessage(msg) => {
                 self.music_list_panel.update(msg);
             }
-            HomeMessage::CurrentPlayPanelMessage(msg) => {
-                self.current_play_list_panel.update(msg);
-            }
+
             HomeMessage::TimePanelMessage(msg) => {
                 self.time_panel.update(msg);
             }
@@ -51,14 +46,6 @@ impl Home {
 
     pub fn view(&self) -> Element<'_, HomeMessage> {
         let background = self.background.view::<HomeMessage>();
-
-        let current_play_list = container(
-            self.current_play_list_panel
-                .view()
-                .map(HomeMessage::CurrentPlayPanelMessage),
-        )
-        .width(Fill)
-        .height(FillPortion(1));
 
         let music_list = container(
             self.music_list_panel
@@ -84,14 +71,9 @@ impl Home {
             .width(Fill)
             .height(Length::FillPortion(2));
 
-        let right = container(
-            column![music_list, current_play_list]
-                .spacing(10.0)
-                .width(Fill)
-                .height(Fill),
-        )
-        .width(Length::FillPortion(2))
-        .height(Fill);
+        let right = container(music_list)
+            .width(Length::FillPortion(2))
+            .height(Fill);
 
         let left = container(
             column![time, user_msg, current_play]
