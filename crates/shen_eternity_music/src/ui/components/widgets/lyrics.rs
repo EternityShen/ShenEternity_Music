@@ -42,7 +42,7 @@ impl Lyrics {
         if self.lines.is_empty() {
             return text("暂无歌词")
                 .size(16.0)
-                .color(Color::from_rgb(0.6, 0.6, 0.6))
+                .color(Color::from_rgb(0.8, 0.4, 0.5))
                 .align_x(Alignment::Center)
                 .width(Length::Fill)
                 .into();
