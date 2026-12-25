@@ -1,6 +1,6 @@
 use iced::Alignment::Center;
 use iced::widget::{button, column, image, row, text};
-use iced::{Alignment, Color, Element, Length};
+use iced::*;
 
 use crate::ui::styles;
 
@@ -43,19 +43,8 @@ impl MusicListItem {
         }
     }
 
-    pub fn selected(mut self, selected: bool) -> Self {
-        self.selected = selected;
-        self
-    }
-
     pub fn set_selected(&mut self, selected: bool) {
         self.selected = selected;
-    }
-
-    pub fn update(&mut self, message: MusicListItemMessage) {
-        match message {
-            MusicListItemMessage::ItemClicked(_) => {}
-        }
     }
 
     pub fn view(&self) -> Element<'_, MusicListItemMessage> {

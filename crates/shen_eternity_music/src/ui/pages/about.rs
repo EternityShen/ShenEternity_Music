@@ -8,9 +8,6 @@ pub enum AboutMessage {}
 pub struct About {}
 
 impl About {
-    pub fn update(&mut self, message: AboutMessage) {
-        match message {}
-    }
     pub fn view(&self) -> Element<'_, AboutMessage> {
         column![
             row![

@@ -1,17 +1,21 @@
-use iced::widget::{button, column, container, text};
-use iced::{
-    Alignment, Color, Element, Length,
-};
+use iced::widget::{column, container, image, row, text};
+use iced::*;
 
+use crate::ui::components::widgets::lyrics::Lyrics;
+use crate::ui::components::widgets::porgres_bar::{ProgressBar, ProgressBarMessage};
 use crate::utils::music::MusicItem;
 
 #[derive(Debug, Clone)]
 pub enum MusicPlayerPageMessage {
     TogglePlayPause,
+    ProgressBar(ProgressBarMessage),
 }
 
 pub struct MusicPlayerPage {
+    progress_bar: ProgressBar,
+    lyrics: Lyrics,
     current_music: Option<MusicItem>,
+    cached_image: Option<iced::widget::image::Handle>,
     is_playing: bool,
     position: std::time::Duration,
     duration: Option<std::time::Duration>,
@@ -20,7 +24,10 @@ pub struct MusicPlayerPage {
 impl Default for MusicPlayerPage {
     fn default() -> Self {
         Self {
+            progress_bar: ProgressBar::new(),
+            lyrics: Lyrics::new(),
             current_music: None,
+            cached_image: None,
             is_playing: false,
             position: std::time::Duration::ZERO,
             duration: None,
@@ -30,7 +37,18 @@ impl Default for MusicPlayerPage {
 
 impl MusicPlayerPage {
     pub fn set_music(&mut self, music: MusicItem) {
-        self.current_music = Some(music);
+        self.current_music = Some(music.clone());
+        self.lyrics.set_lyrics(music.lyrics.clone());
+        if !music.image.is_empty() {
+            self.cached_image = Some(iced::widget::image::Handle::from_bytes(music.image));
+        } else {
+            self.cached_image = Some(iced::widget::image::Handle::from_bytes(
+                include_bytes!("../../../assets/icon.png").to_vec(),
+            ));
+        }
+        if let Some(d) = self.duration {
+            self.progress_bar.set_all_value(d.as_secs_f64() as f32);
+        }
     }
 
     pub fn set_state(&mut self, state: music_engine::PlaybackState) {
@@ -39,53 +57,94 @@ impl MusicPlayerPage {
 
     pub fn set_position(&mut self, position: std::time::Duration) {
         self.position = position;
+        self.progress_bar
+            .set_slider_value(position.as_secs_f64() as f32);
+        self.lyrics.set_position(position);
     }
 
     pub fn set_duration(&mut self, duration: Option<std::time::Duration>) {
         self.duration = duration;
+        if let Some(d) = duration {
+            self.progress_bar.set_all_value(d.as_secs_f64() as f32);
+        }
     }
 
-    pub fn update(&mut self, message: MusicPlayerPageMessage) {
+    pub fn update(&mut self, message: MusicPlayerPageMessage) -> Option<f32> {
         match message {
-            MusicPlayerPageMessage::TogglePlayPause => {}
+            MusicPlayerPageMessage::TogglePlayPause => None,
+            MusicPlayerPageMessage::ProgressBar(msg) => {
+                if let Some(seek_value) = self.progress_bar.update(msg) {
+                    self.position = std::time::Duration::from_secs_f64(seek_value as f64);
+                    self.lyrics.set_position(self.position);
+                    Some(seek_value)
+                } else {
+                    None
+                }
+            }
         }
     }
 
     pub fn view(&self) -> Element<'_, MusicPlayerPageMessage> {
-        let title = match &self.current_music {
-            Some(m) => text(&m.title).size(28.0),
-            None => text("未选择歌曲").size(28.0),
+        let left = match &self.current_music {
+            Some(m) => {
+                let img = if let Some(handle) = &self.cached_image {
+                    image(handle.clone())
+                        .width(300.0)
+                        .height(300.0)
+                        .border_radius(20.0)
+                } else {
+                    image(image::Handle::from_bytes(
+                        include_bytes!("../../../assets/icon.png").to_vec(),
+                    ))
+                    .width(300.0)
+                    .height(300.0)
+                    .border_radius(20.0)
+                };
+
+                let title = text(&m.title).size(35.0).color(Color {
+                    r: 0.8,
+                    g: 0.4,
+                    b: 0.5,
+                    a: 1.0,
+                });
+                let artist = text(&m.artist).size(26.0).color(Color {
+                    r: 0.8,
+                    g: 0.4,
+                    b: 0.5,
+                    a: 1.0,
+                });
+
+                column![
+                    img,
+                    title,
+                    artist,
+                    self.progress_bar
+                        .view()
+                        .map(MusicPlayerPageMessage::ProgressBar),
+                ]
+                .spacing(15.0)
+                .align_x(Alignment::Center)
+                .width(Length::FillPortion(1))
+            }
+            None => column![text("未选择歌曲").size(24.0).color(Color {
+                r: 0.8,
+                g: 0.4,
+                b: 0.5,
+                a: 1.0,
+            })]
+            .spacing(35.0)
+            .align_x(Alignment::Center)
+            .width(Length::FillPortion(1)),
         };
 
-        let artist = match &self.current_music {
-            Some(m) if !m.artist.is_empty() => text(&m.artist).size(16.0).color(Color::from_rgb(0.6, 0.6, 0.6)),
-            _ => text("").size(16.0),
-        };
+        let right = column![self.lyrics.view()].align_x(Center);
 
-        let album = match &self.current_music {
-            Some(m) if !m.album.is_empty() => text(&m.album).size(16.0).color(Color::from_rgb(0.6, 0.6, 0.6)),
-            _ => text("").size(16.0),
-        };
-
-        let play_pause_text = if self.is_playing { "暂停" } else { "播放" };
-        let play_pause_btn = button(text(play_pause_text).size(18.0))
-            .on_press(MusicPlayerPageMessage::TogglePlayPause)
-            .padding(16.0)
-            .width(Length::Fixed(120.0));
-
-        let time_text = format!(
-            "{}:{:02} / {}",
-            self.position.as_secs() / 60,
-            self.position.as_secs() % 60,
-            self.duration
-                .map(|d| format!("{}:{:02}", d.as_secs() / 60, d.as_secs() % 60))
-                .unwrap_or_else(|| "--:--".into())
-        );
-        let time = text(time_text).size(14.0).color(Color::from_rgb(0.6, 0.6, 0.6));
-
-        let content = column![title, artist, album, time, play_pause_btn]
-            .spacing(12.0)
-            .align_x(Alignment::Center);
+        let content = row![left, right]
+            .spacing(30.0)
+            .padding(30.0)
+            .align_y(Center)
+            .width(Length::Fill)
+            .height(Length::Fill);
 
         container(content)
             .width(Length::Fill)

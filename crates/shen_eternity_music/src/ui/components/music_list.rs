@@ -1,15 +1,14 @@
-use iced::widget::{column, container, image, scrollable};
-use iced::{Alignment, Element, Length};
+use iced::widget::{button, column, container, image, scrollable, stack, text};
+use iced::*;
 
-use crate::ui::components::widgets::music_list_item::{
-    MusicListItem, MusicListItemMessage,
-};
+use crate::ui::components::widgets::music_list_item::{MusicListItem, MusicListItemMessage};
 use crate::ui::styles;
 use crate::utils::music::MusicItem;
 
 #[derive(Debug, Clone)]
 pub enum MusicListMessage {
     ItemSelected(usize),
+    SelectFolder,
 }
 
 pub struct MusicList {
@@ -47,11 +46,8 @@ impl MusicList {
                     item.set_selected(i == id);
                 }
             }
+            MusicListMessage::SelectFolder => {}
         }
-    }
-
-    pub fn selected_item(&self) -> Option<usize> {
-        self.selected
     }
 
     pub fn view(&self) -> Element<'_, MusicListMessage> {
@@ -60,9 +56,7 @@ impl MusicList {
             .iter()
             .map(|item| {
                 item.view().map(|msg| match msg {
-                    MusicListItemMessage::ItemClicked(id) => {
-                        MusicListMessage::ItemSelected(id)
-                    }
+                    MusicListItemMessage::ItemClicked(id) => MusicListMessage::ItemSelected(id),
                 })
             })
             .collect();
@@ -72,16 +66,30 @@ impl MusicList {
             .align_x(Alignment::Center)
             .width(Length::Fill);
 
-        let scroll = scrollable(content)
-            .width(Length::Fill)
-            .height(Length::Fill);
+        let scroll = scrollable(content).width(Length::Fill).height(Length::Fill);
 
-        container(scroll)
+        let list_panel = container(scroll)
             .padding(10.0)
             .width(Length::Fill)
             .height(Length::Fill)
-            .style(styles::container::panel)
-            .into()
+            .style(styles::container::panel);
+
+        // 右下角悬浮按钮：选择音乐文件夹
+        let float_btn = container(
+            button(text("+").size(24.0))
+                .on_press(MusicListMessage::SelectFolder)
+                .padding(15.0)
+                .width(Length::Fixed(55.0))
+                .height(Length::Fixed(55.0))
+                .style(|_theme, _status| styles::button::selected(_theme, _status)),
+        )
+        .width(Length::Fill)
+        .height(Length::Fill)
+        .align_x(Alignment::End)
+        .align_y(Alignment::End)
+        .padding(15.0);
+
+        stack![list_panel, float_btn].into()
     }
 }
 

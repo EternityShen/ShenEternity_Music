@@ -19,3 +19,7 @@ iced = {
 }
 image = { workspace = true }
 tokio = { workspace = true, features = ["full"] }
+toml = "0.8"
+serde = { version = "1", features = ["derive"] }
+rfd = "0.13"
+dirs = "5"

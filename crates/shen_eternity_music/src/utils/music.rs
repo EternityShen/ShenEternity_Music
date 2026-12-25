@@ -5,6 +5,12 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 #[derive(Debug, Clone)]
+pub struct LyricLine {
+    pub time: Duration,
+    pub text: String,
+}
+
+#[derive(Debug, Clone)]
 pub struct MusicItem {
     pub path: PathBuf,
     pub image: Vec<u8>,
@@ -13,6 +19,7 @@ pub struct MusicItem {
     pub album: String,
     pub duration: Option<Duration>,
     pub lyrics_path: Option<PathBuf>,
+    pub lyrics: Vec<LyricLine>,
 }
 
 const AUDIO_EXTENSIONS: &[&str] = &[
@@ -79,6 +86,10 @@ fn parse_audio_file(path: &Path) -> Option<MusicItem> {
     let duration = tagged_file.properties().duration();
 
     let lyrics_path = find_lyrics_path(path);
+    let lyrics = lyrics_path
+        .as_ref()
+        .and_then(|p| fs::read_to_string(p).ok())
+        .map_or_else(Vec::new, parse_lrc);
 
     Some(MusicItem {
         path: path.to_path_buf(),
@@ -88,5 +99,37 @@ fn parse_audio_file(path: &Path) -> Option<MusicItem> {
         album,
         duration: Some(duration),
         lyrics_path,
+        lyrics,
     })
+}
+
+fn parse_lrc(content: String) -> Vec<LyricLine> {
+    let mut lines = Vec::new();
+    for raw in content.lines() {
+        // 匹配 [mm:ss.xx] 或 [mm:ss.xxx]
+        if let Some(start) = raw.find('[') {
+            if let Some(end) = raw[start..].find(']') {
+                let time_str = &raw[start + 1..start + end];
+                let text = raw[start + end + 1..].trim();
+                if let Some(secs) = parse_lrc_time(time_str) {
+                    lines.push(LyricLine {
+                        time: Duration::from_secs_f64(secs),
+                        text: text.to_string(),
+                    });
+                }
+            }
+        }
+    }
+    lines.sort_by(|a, b| a.time.cmp(&b.time));
+    lines
+}
+
+fn parse_lrc_time(s: &str) -> Option<f64> {
+    let parts: Vec<&str> = s.split(':').collect();
+    if parts.len() != 2 {
+        return None;
+    }
+    let minutes: f64 = parts[0].trim().parse().ok()?;
+    let seconds: f64 = parts[1].trim().parse().ok()?;
+    Some(minutes * 60.0 + seconds)
 }

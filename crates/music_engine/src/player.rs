@@ -251,7 +251,12 @@ impl Player {
             let mut buf = self.shared.buffer.lock().unwrap();
             buf.clear();
         }
-        self.shared.samples_played.store(0, Ordering::Release);
+        // 将 samples_played 设为 seek 位置对应的样本数，这样 position()
+        // 会返回正确的 seek 后位置，并继续累加，不会回到 0:00
+        let frames = (duration.as_secs_f64()
+            * self.shared.sample_rate as f64
+            * self.shared.channels as f64) as u64;
+        self.shared.samples_played.store(frames, Ordering::Release);
         self.shared.cond.notify_all();
         Ok(())
     }

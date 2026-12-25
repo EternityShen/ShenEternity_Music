@@ -7,6 +7,8 @@ use super::pages::music_player::{MusicPlayerPage, MusicPlayerPageMessage};
 use crate::player::{MusicPlayer as EnginePlayer, PlayerMessage};
 use crate::ui::components::music_list::MusicListMessage;
 use crate::ui::components::my_background::MyBackGround;
+use crate::ui::components::user_msg_panel::{UserMsgCommand, UserMsgMessage};
+use crate::ui::config::AppConfig;
 use crate::utils::music::MusicItem;
 
 #[derive(Default)]
@@ -17,12 +19,17 @@ enum Page {
     About,
 }
 
+use iced::keyboard;
+
 #[derive(Debug)]
 pub enum AppMessage {
     MusicPlayerPageMessage(MusicPlayerPageMessage),
     AboutPageMessage(AboutMessage),
     HomePageMessage(HomeMessage),
     PlayerMessage(PlayerMessage),
+    KeyPressed(keyboard::Key),
+    UserMsgCommand(UserMsgCommand),
+    AvatarSelected(Option<std::path::PathBuf>),
 }
 
 pub struct App {
@@ -48,7 +55,10 @@ impl App {
             about_page: About::default(),
             home_page: Home::default(),
         };
-        app.load_playlist("/home/shen/Music");
+
+        let config = AppConfig::load();
+        let music_folder = config.music_folder_path.as_deref().unwrap_or("~/Music");
+        app.load_playlist(music_folder);
         app
     }
 
@@ -58,6 +68,17 @@ impl App {
                 .subscription()
                 .map(AppMessage::HomePageMessage),
             self.engine.subscription().map(AppMessage::PlayerMessage),
+            iced::event::listen_with(|event, _status, _id| {
+                if let iced::Event::Keyboard(key_event) = event {
+                    if let iced::keyboard::Event::KeyPressed { key, .. } = key_event {
+                        Some(AppMessage::KeyPressed(key))
+                    } else {
+                        None
+                    }
+                } else {
+                    None
+                }
+            }),
         ])
     }
 
@@ -82,6 +103,56 @@ impl App {
                         self.home_page.set_play_state(self.engine.state());
                         self.home_page.set_duration(music.duration);
                     }
+
+                    self.home_page.update(HomeMessage::MusicListPanelMessage(
+                        MusicListMessage::ItemSelected(id),
+                    ));
+                }
+                HomeMessage::MusicListPanelMessage(MusicListMessage::SelectFolder) => {
+                    // 打开文件管理器选择音乐文件夹
+                    if let Some(folder) = rfd::FileDialog::new().pick_folder() {
+                        // 保存到配置
+                        let mut config = AppConfig::load();
+                        config.music_folder_path = Some(folder.to_string_lossy().to_string());
+                        let _ = config.save();
+
+                        // 重新加载音乐列表
+                        self.playlist = crate::utils::music::read_music_playlist(&folder);
+                        self.home_page.load_music_folder();
+                    }
+                }
+                HomeMessage::UserMsgPanelMessage(msg) => {
+                    if let Some(cmd) = self.home_page.update(HomeMessage::UserMsgPanelMessage(msg))
+                    {
+                        match cmd {
+                            UserMsgCommand::OpenFileDialog => {
+                                // 打开文件管理器选择头像
+                                if let Some(path) = rfd::FileDialog::new()
+                                    .add_filter("图片文件", &["png", "jpg", "jpeg", "webp", "bmp"])
+                                    .pick_file()
+                                {
+                                    self.home_page.update(HomeMessage::UserMsgPanelMessage(
+                                        UserMsgMessage::AvatarSelected(Some(path)),
+                                    ));
+                                }
+                            }
+                            UserMsgCommand::OpenFolderDialog => {
+                                // 打开文件管理器选择音乐文件夹
+                                if let Some(folder) = rfd::FileDialog::new().pick_folder() {
+                                    // 保存到配置
+                                    let mut config = AppConfig::load();
+                                    config.music_folder_path =
+                                        Some(folder.to_string_lossy().to_string());
+                                    let _ = config.save();
+
+                                    // 重新加载音乐列表
+                                    self.playlist =
+                                        crate::utils::music::read_music_playlist(&folder);
+                                    self.home_page.load_music_folder();
+                                }
+                            }
+                        }
+                    }
                 }
                 _ => {
                     self.home_page.update(msg);
@@ -101,9 +172,42 @@ impl App {
                 MusicPlayerPageMessage::TogglePlayPause => {
                     let _ = self.engine.toggle_play_pause();
                     self.music_player_page.set_state(self.engine.state());
+                    self.home_page.set_play_state(self.engine.state());
+                }
+                MusicPlayerPageMessage::ProgressBar(msg) => {
+                    if let Some(seek_secs) = self
+                        .music_player_page
+                        .update(MusicPlayerPageMessage::ProgressBar(msg))
+                    {
+                        let _ = self
+                            .engine
+                            .seek(std::time::Duration::from_secs_f64(seek_secs as f64));
+                    }
                 }
             },
             AppMessage::AboutPageMessage(_) => {}
+            AppMessage::UserMsgCommand(_) => {}
+            AppMessage::AvatarSelected(_) => {}
+            AppMessage::KeyPressed(key) => {
+                use iced::keyboard::key::Named;
+                match key {
+                    keyboard::Key::Named(Named::ArrowLeft) => {
+                        self.page = match self.page {
+                            Page::Home => Page::About,
+                            Page::MusicPlayer => Page::Home,
+                            Page::About => Page::MusicPlayer,
+                        };
+                    }
+                    keyboard::Key::Named(Named::ArrowRight) => {
+                        self.page = match self.page {
+                            Page::Home => Page::MusicPlayer,
+                            Page::MusicPlayer => Page::About,
+                            Page::About => Page::Home,
+                        };
+                    }
+                    _ => {}
+                }
+            }
         }
     }
 
@@ -136,8 +240,16 @@ impl App {
 }
 
 pub fn run_app() {
+    let icon_bytes = include_bytes!("../../assets/icon.png");
+    let icon = iced::window::icon::from_file_data(icon_bytes, None).ok();
+
+    let mut settings = iced::window::Settings::default();
+    settings.icon = icon;
+
     application(App::new, App::update, App::view)
         .subscription(App::subscription)
+        .title("ShenEternityMusic")
+        .window(settings)
         .run()
         .expect("ShenEternityMusic运行失败")
 }

@@ -35,18 +35,6 @@ impl Default for CurrentPlay {
 }
 
 impl CurrentPlay {
-    pub fn new(image: image::Handle, title: String, artist: String, album: String) -> Self {
-        Self {
-            image,
-            title,
-            artist,
-            album,
-            is_playing: false,
-            position: std::time::Duration::ZERO,
-            duration: None,
-        }
-    }
-
     pub fn set_music(&mut self, music: &crate::utils::music::MusicItem) {
         if !music.image.is_empty() {
             self.image = image::Handle::from_bytes(music.image.clone());
@@ -70,13 +58,13 @@ impl CurrentPlay {
 
     pub fn view<Message: 'static>(&self) -> Element<'_, Message> {
         let image = image(self.image.clone())
-            .width(260.0)
-            .height(260.0)
+            .width(220.0)
+            .height(220.0)
             .border_radius(30.0);
 
-        let title = text(&self.title).size(34.0).color(TEXTCOLOR);
-        let artist = text(&self.artist).size(26.0).color(TEXTCOLOR);
-        let album = text(&self.album).size(24.0).color(TEXTCOLOR);
+        let title = text(&self.title).size(30.0).color(TEXTCOLOR);
+        let artist = text(&self.artist).size(22.0).color(TEXTCOLOR);
+        let album = text(&self.album).size(18.0).color(TEXTCOLOR);
 
         let info = column![title, artist, album].spacing(4.0).align_x(Center);
 

@@ -4,21 +4,33 @@ use iced::*;
 use crate::ui::components::current_play::CurrentPlay;
 use crate::ui::components::music_list::{MusicList, MusicListMessage};
 use crate::ui::components::time::{Time, TimeMessage};
-use crate::ui::components::user_msg_panel::UserMsg;
-use crate::utils::music::MusicItem;
+use crate::ui::components::user_msg_panel::{UserMsg, UserMsgCommand, UserMsgMessage};
+use crate::ui::config::AppConfig;
+use crate::utils::music::{MusicItem, read_music_playlist};
 
 #[derive(Debug)]
 pub enum HomeMessage {
     MusicListPanelMessage(MusicListMessage),
     TimePanelMessage(TimeMessage),
+    UserMsgPanelMessage(UserMsgMessage),
 }
 
-#[derive(Default)]
 pub struct Home {
     user_msg_panel: UserMsg,
     music_list_panel: MusicList,
     time_panel: Time,
     current_play_panel: CurrentPlay,
+}
+
+impl Default for Home {
+    fn default() -> Self {
+        Self {
+            user_msg_panel: UserMsg::new(),
+            music_list_panel: MusicList::default(),
+            time_panel: Time::default(),
+            current_play_panel: CurrentPlay::default(),
+        }
+    }
 }
 
 impl Home {
@@ -50,15 +62,30 @@ impl Home {
         ])
     }
 
-    pub fn update(&mut self, message: HomeMessage) {
+    pub fn update(&mut self, message: HomeMessage) -> Option<UserMsgCommand> {
         match message {
-            HomeMessage::MusicListPanelMessage(msg) => {
-                self.music_list_panel.update(msg);
-            }
+            HomeMessage::MusicListPanelMessage(msg) => match msg {
+                MusicListMessage::SelectFolder => Some(UserMsgCommand::OpenFolderDialog),
+                _ => {
+                    self.music_list_panel.update(msg);
+                    None
+                }
+            },
 
             HomeMessage::TimePanelMessage(msg) => {
                 self.time_panel.update(msg);
+                None
             }
+
+            HomeMessage::UserMsgPanelMessage(msg) => self.user_msg_panel.update(msg),
+        }
+    }
+
+    pub fn load_music_folder(&mut self) {
+        let config = AppConfig::load();
+        if let Some(folder) = &config.music_folder_path {
+            let items = read_music_playlist(folder);
+            self.music_list_panel = MusicList::new(items);
         }
     }
 
@@ -79,9 +106,13 @@ impl Home {
             .width(Fill)
             .height(Length::FillPortion(2));
 
-        let user_msg = container(self.user_msg_panel.view::<HomeMessage>())
-            .width(Fill)
-            .height(Length::FillPortion(2));
+        let user_msg = container(
+            self.user_msg_panel
+                .view()
+                .map(HomeMessage::UserMsgPanelMessage),
+        )
+        .width(Fill)
+        .height(Length::FillPortion(2));
 
         let right = container(music_list)
             .width(Length::FillPortion(2))
