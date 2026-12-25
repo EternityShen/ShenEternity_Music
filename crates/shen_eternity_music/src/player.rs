@@ -113,6 +113,13 @@ impl MusicPlayer {
         Ok(())
     }
 
+    /// 相对 Seek：向前或向后跳转指定秒数
+    pub fn seek_offset(&mut self, offset_seconds: f64) -> Result<(), String> {
+        let current = self.position().as_secs_f64();
+        let new_pos = (current + offset_seconds).max(0.0);
+        self.seek(StdDuration::from_secs_f64(new_pos))
+    }
+
     pub fn stop(&mut self) -> Result<(), String> {
         let Some(player) = &mut self.inner else {
             return Err("player not available".into());

@@ -76,12 +76,18 @@ impl MusicList {
 
         // 右下角悬浮按钮：选择音乐文件夹
         let float_btn = container(
-            button(text("+").size(24.0))
-                .on_press(MusicListMessage::SelectFolder)
-                .padding(15.0)
-                .width(Length::Fixed(55.0))
-                .height(Length::Fixed(55.0))
-                .style(|_theme, _status| styles::button::selected(_theme, _status)),
+            button(
+                container(text("<->").size(16.0))
+                    .align_x(Center)
+                    .align_y(Center)
+                    .width(Fill)
+                    .height(Fill),
+            )
+            .on_press(MusicListMessage::SelectFolder)
+            .padding(15.0)
+            .width(Length::Fixed(55.0))
+            .height(Length::Fixed(55.0))
+            .style(|_theme, _status| styles::button::selected(_theme, _status)),
         )
         .width(Length::Fill)
         .height(Length::Fill)

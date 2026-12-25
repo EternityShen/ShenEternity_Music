@@ -36,6 +36,7 @@ pub struct App {
     page: Page,
     playlist: Vec<MusicItem>,
     current_music: Option<MusicItem>,
+    current_music_index: Option<usize>,
     background: MyBackGround,
     engine: EnginePlayer,
     music_player_page: MusicPlayerPage,
@@ -49,6 +50,7 @@ impl App {
             page: Page::default(),
             playlist: Vec::new(),
             current_music: None,
+            current_music_index: None,
             background: MyBackGround::default(),
             engine: EnginePlayer::default(),
             music_player_page: MusicPlayerPage::default(),
@@ -88,13 +90,18 @@ impl App {
                 HomeMessage::MusicListPanelMessage(MusicListMessage::ItemSelected(id)) => {
                     if let Some(music) = self.playlist.get(id).cloned() {
                         self.current_music = Some(music.clone());
+                        self.current_music_index = Some(id);
                         if !music.image.is_empty() {
                             self.background.set_image(music.image.clone());
                         } else {
                             self.background.reset_default();
                         }
-                        let _ = self.engine.load(&music.path, music.duration);
-                        let _ = self.engine.play();
+                        if let Err(e) = self.engine.load(&music.path, music.duration) {
+                            println!("加载音乐失败: {}", e);
+                        }
+                        if let Err(e) = self.engine.play() {
+                            println!("播放音乐失败: {}", e);
+                        }
                         self.music_player_page.set_music(music.clone());
                         self.music_player_page.set_state(self.engine.state());
                         self.music_player_page.set_duration(music.duration);
@@ -114,7 +121,9 @@ impl App {
                         // 保存到配置
                         let mut config = AppConfig::load();
                         config.music_folder_path = Some(folder.to_string_lossy().to_string());
-                        let _ = config.save();
+                        if let Err(e) = config.save() {
+                            println!("保存配置失败: {}", e);
+                        }
 
                         // 重新加载音乐列表
                         self.playlist = crate::utils::music::read_music_playlist(&folder);
@@ -143,11 +152,15 @@ impl App {
                                     let mut config = AppConfig::load();
                                     config.music_folder_path =
                                         Some(folder.to_string_lossy().to_string());
-                                    let _ = config.save();
+                                    if let Err(e) = config.save() {
+                                        println!("保存配置失败: {}", e);
+                                    }
 
                                     // 重新加载音乐列表
                                     self.playlist =
                                         crate::utils::music::read_music_playlist(&folder);
+                                    self.current_music = None;
+                                    self.current_music_index = None;
                                     self.home_page.load_music_folder();
                                 }
                             }
@@ -170,7 +183,9 @@ impl App {
             }
             AppMessage::MusicPlayerPageMessage(msg) => match msg {
                 MusicPlayerPageMessage::TogglePlayPause => {
-                    let _ = self.engine.toggle_play_pause();
+                    if let Err(e) = self.engine.toggle_play_pause() {
+                        println!("切换播放状态失败: {}", e);
+                    }
                     self.music_player_page.set_state(self.engine.state());
                     self.home_page.set_play_state(self.engine.state());
                 }
@@ -179,9 +194,12 @@ impl App {
                         .music_player_page
                         .update(MusicPlayerPageMessage::ProgressBar(msg))
                     {
-                        let _ = self
+                        if let Err(e) = self
                             .engine
-                            .seek(std::time::Duration::from_secs_f64(seek_secs as f64));
+                            .seek(std::time::Duration::from_secs_f64(seek_secs as f64))
+                        {
+                            println!("Seek 失败: {}", e);
+                        }
                     }
                 }
             },
@@ -205,6 +223,130 @@ impl App {
                             Page::About => Page::Home,
                         };
                     }
+                    keyboard::Key::Named(Named::Space) => {
+                        // 如果没有选中任何歌曲，默认播放首首
+                        if self.current_music_index.is_none() {
+                            if let Some(music) = self.playlist.first().cloned() {
+                                self.current_music = Some(music.clone());
+                                self.current_music_index = Some(0);
+                                if !music.image.is_empty() {
+                                    self.background.set_image(music.image.clone());
+                                } else {
+                                    self.background.reset_default();
+                                }
+                                if let Err(e) = self.engine.load(&music.path, music.duration) {
+                                    println!("加载音乐失败: {}", e);
+                                }
+                                if let Err(e) = self.engine.play() {
+                                    println!("播放音乐失败: {}", e);
+                                }
+                                self.music_player_page.set_music(music.clone());
+                                self.music_player_page.set_state(self.engine.state());
+                                self.music_player_page.set_duration(music.duration);
+
+                                self.home_page.set_current_music(&music);
+                                self.home_page.set_play_state(self.engine.state());
+                                self.home_page.set_duration(music.duration);
+
+                                self.home_page.update(HomeMessage::MusicListPanelMessage(
+                                    MusicListMessage::ItemSelected(0),
+                                ));
+                            }
+                        } else if self.engine.is_playing() {
+                            if let Err(e) = self.engine.pause() {
+                                println!("暂停失败: {}", e);
+                            }
+                            self.home_page.set_play_state(self.engine.state());
+                        } else {
+                            if let Err(e) = self.engine.play() {
+                                println!("播放失败: {}", e);
+                            }
+                            self.home_page.set_play_state(self.engine.state());
+                        }
+                    }
+                    keyboard::Key::Character(c) => match c.as_str() {
+                        "h" | "H" => {
+                            let new_idx = match self.current_music_index {
+                                Some(idx) if idx > 0 => idx - 1,
+                                _ => 0,
+                            };
+                            if let Some(music) = self.playlist.get(new_idx).cloned() {
+                                self.current_music = Some(music.clone());
+                                self.current_music_index = Some(new_idx);
+                                if !music.image.is_empty() {
+                                    self.background.set_image(music.image.clone());
+                                } else {
+                                    self.background.reset_default();
+                                }
+                                if let Err(e) = self.engine.load(&music.path, music.duration) {
+                                    println!("加载音乐失败: {}", e);
+                                }
+                                if let Err(e) = self.engine.play() {
+                                    println!("播放音乐失败: {}", e);
+                                }
+                                self.music_player_page.set_music(music.clone());
+                                self.music_player_page.set_state(self.engine.state());
+                                self.music_player_page.set_duration(music.duration);
+
+                                self.home_page.set_current_music(&music);
+                                self.home_page.set_play_state(self.engine.state());
+                                self.home_page.set_duration(music.duration);
+
+                                self.home_page.update(HomeMessage::MusicListPanelMessage(
+                                    MusicListMessage::ItemSelected(new_idx),
+                                ));
+                            }
+                        }
+                        "l" | "L" => {
+                            let new_idx = match self.current_music_index {
+                                Some(idx) => idx + 1,
+                                None => 0,
+                            };
+                            if let Some(music) = self.playlist.get(new_idx).cloned() {
+                                self.current_music = Some(music.clone());
+                                self.current_music_index = Some(new_idx);
+                                if !music.image.is_empty() {
+                                    self.background.set_image(music.image.clone());
+                                } else {
+                                    self.background.reset_default();
+                                }
+                                if let Err(e) = self.engine.load(&music.path, music.duration) {
+                                    println!("加载音乐失败: {}", e);
+                                }
+                                if let Err(e) = self.engine.play() {
+                                    println!("播放音乐失败: {}", e);
+                                }
+                                self.music_player_page.set_music(music.clone());
+                                self.music_player_page.set_state(self.engine.state());
+                                self.music_player_page.set_duration(music.duration);
+
+                                self.home_page.set_current_music(&music);
+                                self.home_page.set_play_state(self.engine.state());
+                                self.home_page.set_duration(music.duration);
+
+                                self.home_page.update(HomeMessage::MusicListPanelMessage(
+                                    MusicListMessage::ItemSelected(new_idx),
+                                ));
+                            }
+                        }
+                        // A: 后退5秒
+                        "a" | "A" => {
+                            if let Err(e) = self.engine.seek_offset(-5.0) {
+                                println!("后退失败: {}", e);
+                            }
+                            self.music_player_page.set_position(self.engine.position());
+                            self.home_page.set_position(self.engine.position());
+                        }
+                        // D: 前进5秒
+                        "d" | "D" => {
+                            if let Err(e) = self.engine.seek_offset(5.0) {
+                                println!("前进失败: {}", e);
+                            }
+                            self.music_player_page.set_position(self.engine.position());
+                            self.home_page.set_position(self.engine.position());
+                        }
+                        _ => {}
+                    },
                     _ => {}
                 }
             }
@@ -246,10 +388,12 @@ pub fn run_app() {
     let mut settings = iced::window::Settings::default();
     settings.icon = icon;
 
-    application(App::new, App::update, App::view)
+    if let Err(e) = application(App::new, App::update, App::view)
         .subscription(App::subscription)
         .title("ShenEternityMusic")
         .window(settings)
         .run()
-        .expect("ShenEternityMusic运行失败")
+    {
+        println!("应用程序运行失败: {}", e);
+    }
 }
