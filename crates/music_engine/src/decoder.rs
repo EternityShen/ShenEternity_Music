@@ -27,18 +27,63 @@ pub struct AudioInfo {
 /// 单次解码返回的一帧 PCM 数据（interleaved f32，float 范围 -1.0 ~ 1.0）。
 pub type DecodedFrame = Vec<f32>;
 
+/// 线性插值重采样：将按 `from_rate` 采样率的 interleaved PCM 重采样到 `to_rate`，
+/// 保持交错（interleaved）布局。
+fn resample_linear(samples: &[f32], from_rate: u32, to_rate: u32, channels: usize) -> Vec<f32> {
+    if from_rate == to_rate || samples.is_empty() {
+        return samples.to_vec();
+    }
+    let ratio = from_rate as f64 / to_rate as f64;
+    let frames = samples.len() / channels;
+    if frames == 0 {
+        return Vec::new();
+    }
+    let out_frames = ((frames as f64 - 1.0) / ratio).ceil() as usize + 1;
+    let mut out = Vec::with_capacity(out_frames * channels);
+    for i in 0..out_frames {
+        let pos = i as f64 * ratio;
+        let idx0 = pos as usize;
+        if idx0 >= frames - 1 {
+            // 边界：复制最后一帧填充剩余
+            for c in 0..channels {
+                out.push(samples[(frames - 1) * channels + c]);
+            }
+            break;
+        }
+        let idx1 = idx0 + 1;
+        let frac = pos - idx0 as f64;
+        for c in 0..channels {
+            let v0 = samples[idx0 * channels + c] as f64;
+            let v1 = samples[idx1 * channels + c] as f64;
+            out.push((v0 + (v1 - v0) * frac) as f32);
+        }
+    }
+    out
+}
+
 /// 将任意采样格式的 `AudioBuffer` 转成 interleaved f32 PCM（-1.0 ~ 1.0）。
 fn audio_buffer_to_f32<T: Sample + Copy>(buf: &AudioBuffer<T>, conv: impl Fn(T) -> f32) -> Vec<f32> {
     let frames = buf.frames();
     let planes = buf.num_planes();
-    let mut out = Vec::with_capacity(frames * planes);
-    for i in 0..frames {
-        for p in 0..planes {
-            if let Some(ch) = buf.plane(p) {
-                out.push(conv(ch[i]));
+    let mut out = Vec::with_capacity(frames * planes.max(2));
+
+    if planes <= 1 {
+        // 交错（interleaved）布局：plane(0) 包含全部声道交错数据，
+        // 直接整体复制，避免只取前 frames 个样本导致声道数据丢失。
+        if let Some(ch) = buf.plane(0) {
+            out.extend(ch.iter().copied().map(&conv));
+        }
+    } else {
+        // 非交错（planar）布局：每个声道一个 plane，按帧交错输出。
+        for i in 0..frames {
+            for p in 0..planes {
+                if let Some(ch) = buf.plane(p) {
+                    out.push(conv(ch[i]));
+                }
             }
         }
     }
+
     out
 }
 
@@ -50,6 +95,8 @@ pub struct Decoder {
     track_id: u32,
     decoder: Box<dyn AudioDecoder>,
     info: AudioInfo,
+    /// 目标输出采样率。若与文件原始采样率不同，`decode_frame` 会自动做线性重采样。
+    target_sample_rate: Option<u32>,
 }
 
 impl Decoder {
@@ -130,6 +177,7 @@ impl Decoder {
                 channels,
                 duration,
             },
+            target_sample_rate: None,
         })
     }
 
@@ -143,6 +191,11 @@ impl Decoder {
 
     pub fn channels(&self) -> u16 {
         self.info.channels
+    }
+
+    /// 设置输出采样率。若与文件原始采样率不同，`decode_frame` 会自动做线性重采样。
+    pub fn set_output_sample_rate(&mut self, rate: u32) {
+        self.target_sample_rate = Some(rate);
     }
 
     /// 解码下一帧 PCM（interleaved f32）。文件结束返回 `Ok(None)`。
@@ -179,6 +232,20 @@ impl Decoder {
                 // symphonia 还可能产出 U8/S8/U24/U32 等极少见格式，暂不处理：
                 _ => Vec::new(),
             };
+
+            // 若设置了目标采样率且与文件原始采样率不同，做线性重采样，
+            // 避免采样率不匹配导致播放变快/变慢（慢放）或音高失真。
+            let mut samples = samples;
+            if let Some(target) = self.target_sample_rate {
+                if target != self.info.sample_rate {
+                    let channels = self.info.channels as usize;
+                    samples = resample_linear(&samples, self.info.sample_rate, target, channels);
+                }
+            }
+
+            if !samples.is_empty() {
+                return Ok(Some(samples));
+            }
 
             if !samples.is_empty() {
                 return Ok(Some(samples));

@@ -108,7 +108,7 @@ impl Player {
             return Err(MusicError::AlreadyLoaded);
         }
 
-        let decoder = Decoder::from_source(source)?;
+        let mut decoder = Decoder::from_source(source)?;
         let sample_rate = decoder.sample_rate();
         let channels = decoder.channels();
         let duration = decoder.info().duration.clone();
@@ -126,6 +126,10 @@ impl Player {
         }
 
         let stream_config: StreamConfig = config.into();
+
+        // 将解码器输出采样率重采样到声卡采样率，避免文件采样率与声卡不一致
+        // 导致播放变快/变慢（慢放）或音高失真。
+        decoder.set_output_sample_rate(stream_config.sample_rate);
 
         let new_shared = Arc::new(Shared {
             decoder: Mutex::new(Some(decoder)),
