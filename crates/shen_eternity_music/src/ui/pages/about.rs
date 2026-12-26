@@ -1,9 +1,31 @@
-use iced::widget::{column, container, image, row, text};
+use iced::widget::{button, column, container, image, row, svg, text};
 use iced::*;
+
+use crate::ui::styles;
 
 const ZZ_WECHAT: &[u8] = include_bytes!("../../../assets/zz_wechat.png");
 const ZZ_ZFB: &[u8] = include_bytes!("../../../assets/zz_zfb.jpg");
 const ICON: &[u8] = include_bytes!("../../../assets/icon.png");
+const WEBSITE_ICON: &[u8] = include_bytes!("../../../assets/website.svg");
+const GITHUB_ICON: &[u8] = include_bytes!("../../../assets/github.svg");
+
+const WEBSITE_URL: &str = "https://sheneternity.cn";
+const GITHUB_URL: &str = "https://github.com/EternityShen/ShenEternity_Music";
+
+#[derive(Debug, Clone, Copy)]
+pub enum AboutMessage {
+    OpenWebsite,
+    OpenGitHub,
+}
+
+impl AboutMessage {
+    pub fn url(self) -> &'static str {
+        match self {
+            Self::OpenWebsite => WEBSITE_URL,
+            Self::OpenGitHub => GITHUB_URL,
+        }
+    }
+}
 
 const TEXTCOLOR: Color = Color {
     r: 0.8,
@@ -29,7 +51,7 @@ impl Default for About {
 }
 
 impl About {
-    pub fn view<Message: 'static>(&self) -> Element<'_, Message> {
+    pub fn view(&self) -> Element<'_, AboutMessage> {
         let icon_image = image(self.icon_image.clone())
             .width(300.0)
             .height(300.0)
@@ -61,9 +83,16 @@ impl About {
         .align_y(Center)
         .align_x(Center);
 
+        let website_btn = link_button(WEBSITE_ICON, "官网", AboutMessage::OpenWebsite);
+
+        let github_btn = link_button(GITHUB_ICON, "GitHub", AboutMessage::OpenGitHub);
+
         let content = column![
             icon_image,
             about_text,
+            row![website_btn, github_btn]
+                .spacing(20.0)
+                .align_y(Center),
             row![zz_wechat_image, zz_zfb_image]
                 .spacing(30.0)
                 .align_y(Center),
@@ -81,4 +110,23 @@ impl About {
             .align_y(Center)
             .into()
     }
+}
+
+fn link_button<'a>(
+    icon: &'static [u8],
+    label: &'a str,
+    message: AboutMessage,
+) -> Element<'a, AboutMessage> {
+    button(
+        row![
+            svg(svg::Handle::from_memory(icon)).width(22.0).height(22.0),
+            text(label).size(18.0).color(TEXTCOLOR),
+        ]
+        .spacing(10.0)
+        .align_y(Center),
+    )
+    .on_press(message)
+    .padding([10, 18])
+    .style(styles::button::selected)
+    .into()
 }

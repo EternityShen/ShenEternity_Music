@@ -1,7 +1,7 @@
 use iced::widget::stack;
 use iced::*;
 
-use super::pages::about::About;
+use super::pages::about::{About, AboutMessage};
 use super::pages::home::{Home, HomeMessage};
 use super::pages::music_player::{MusicPlayerPage, MusicPlayerPageMessage};
 use crate::player::{MusicPlayer as EnginePlayer, PlayerMessage};
@@ -25,6 +25,7 @@ use iced::keyboard;
 pub enum AppMessage {
     MusicPlayerPageMessage(MusicPlayerPageMessage),
     HomePageMessage(HomeMessage),
+    AboutMessage(AboutMessage),
     PlayerMessage(PlayerMessage),
     KeyPressed(window::Id, keyboard::Key),
     UserMsgCommand(UserMsgCommand),
@@ -85,6 +86,11 @@ impl App {
 
     pub fn update(&mut self, message: AppMessage) -> Task<AppMessage> {
         match message {
+            AppMessage::AboutMessage(msg) => {
+                if let Err(e) = open::that_detached(msg.url()) {
+                    println!("打开链接失败: {}", e);
+                }
+            }
             AppMessage::HomePageMessage(msg) => match msg {
                 HomeMessage::MusicListPanelMessage(MusicListMessage::ItemSelected(id)) => {
                     if let Some(music) = self.playlist.get(id).cloned() {
@@ -442,7 +448,7 @@ impl App {
                 .music_player_page
                 .view()
                 .map(AppMessage::MusicPlayerPageMessage),
-            Page::About => self.about_page.view(),
+            Page::About => self.about_page.view().map(AppMessage::AboutMessage),
         };
 
         let background = self.background.view::<AppMessage>();

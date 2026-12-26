@@ -18,6 +18,7 @@ iced = {
 image = { workspace = true }
 lofty = { workspace = true }
 music_engine = { workspace = true }
+open = "5.4"
 rfd = "0.13"
 serde = { version = "1", features = ["derive"] }
 tokio = { workspace = true, features = ["full"] }
