@@ -1,9 +1,11 @@
-use iced::widget::{button, column, container, image, scrollable, stack, text};
+use iced::widget::{button, column, container, image, scrollable, stack, svg};
 use iced::*;
 
 use crate::ui::components::widgets::music_list_item::{MusicListItem, MusicListItemMessage};
 use crate::ui::styles;
 use crate::utils::music::MusicItem;
+
+const FOLDER_PLUS_ICON: &[u8] = include_bytes!("../../../assets/folder-plus.svg");
 
 #[derive(Debug, Clone)]
 pub enum MusicListMessage {
@@ -90,11 +92,15 @@ impl MusicList {
         // 右下角悬浮按钮：选择音乐文件夹
         let float_btn = container(
             button(
-                container(text("<>").size(16.0))
-                    .align_x(Center)
-                    .align_y(Center)
-                    .width(Fill)
-                    .height(Fill),
+                container(
+                    svg(svg::Handle::from_memory(FOLDER_PLUS_ICON))
+                        .width(24.0)
+                        .height(24.0),
+                )
+                .align_x(Center)
+                .align_y(Center)
+                .width(Fill)
+                .height(Fill),
             )
             .on_press(MusicListMessage::SelectFolder)
             .padding(15.0)
