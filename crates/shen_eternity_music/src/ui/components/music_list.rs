@@ -90,7 +90,7 @@ impl MusicList {
         // 右下角悬浮按钮：选择音乐文件夹
         let float_btn = container(
             button(
-                container(text("<->").size(16.0))
+                container(text("<>").size(16.0))
                     .align_x(Center)
                     .align_y(Center)
                     .width(Fill)

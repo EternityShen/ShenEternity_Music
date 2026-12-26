@@ -48,7 +48,7 @@ impl PlayMode {
         };
 
         let list = button(container(
-            text("<->".to_string())
+            text("<>".to_string())
                 .align_y(Center)
                 .align_x(Center)
                 .width(Fill)
@@ -60,7 +60,7 @@ impl PlayMode {
         .style(move |_theme, _status| list_style(_theme, _status));
 
         let cycle = button(container(
-            text("(-)".to_string())
+            text("()".to_string())
                 .align_y(Center)
                 .align_x(Center)
                 .width(Fill)
