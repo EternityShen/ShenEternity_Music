@@ -6,7 +6,7 @@
 # =============================================================================
 set -euo pipefail
 
-PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CRATE_NAME="shen_eternity_music"
 BINARY_NAME="shen_eternity_music"
 
@@ -45,6 +45,7 @@ mkdir -p "${BUILD_DIR}/usr/share/pixmaps"
 
 # 编译 release 版本
 echo "[3/6] 编译 release 版本..."
+cd "${PROJECT_DIR}"
 cargo build --release -p "${CRATE_NAME}"
 
 # 复制二进制文件
