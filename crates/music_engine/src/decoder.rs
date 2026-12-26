@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use symphonia::core::audio::{Audio, GenericAudioBufferRef};
+use symphonia::core::audio::{Audio, AudioBuffer, GenericAudioBufferRef};
 use symphonia::core::codecs::audio::{AudioDecoder, AudioDecoderOptions};
 use symphonia::core::codecs::CodecParameters;
 use symphonia::core::formats::{FormatOptions, FormatReader, SeekMode, SeekTo, TrackType};
@@ -9,6 +9,7 @@ use symphonia::core::meta::MetadataOptions;
 use symphonia::core::formats::probe::Hint;
 use symphonia::core::units::Time;
 use symphonia::core::meta::RawValue;
+use symphonia::core::audio::sample::{i24, Sample};
 use symphonia::default::{get_codecs, get_probe};
 
 use crate::error::{MusicError, Result};
@@ -25,6 +26,21 @@ pub struct AudioInfo {
 
 /// 单次解码返回的一帧 PCM 数据（interleaved f32，float 范围 -1.0 ~ 1.0）。
 pub type DecodedFrame = Vec<f32>;
+
+/// 将任意采样格式的 `AudioBuffer` 转成 interleaved f32 PCM（-1.0 ~ 1.0）。
+fn audio_buffer_to_f32<T: Sample + Copy>(buf: &AudioBuffer<T>, conv: impl Fn(T) -> f32) -> Vec<f32> {
+    let frames = buf.frames();
+    let planes = buf.num_planes();
+    let mut out = Vec::with_capacity(frames * planes);
+    for i in 0..frames {
+        for p in 0..planes {
+            if let Some(ch) = buf.plane(p) {
+                out.push(conv(ch[i]));
+            }
+        }
+    }
+    out
+}
 
 /// 基于 symphonia 的音频解码器。
 ///
@@ -144,24 +160,24 @@ impl Decoder {
 
             let buf = self.decoder.decode(&packet).map_err(MusicError::Symphonia)?;
 
+            // 将任意采样格式（F32/F64/S16/S24/S32）统一转成 interleaved f32 PCM
             let samples = match buf {
-                GenericAudioBufferRef::F32(buf) => {
-                    let frames = buf.frames();
-                    let planes = buf.num_planes();
-                    let mut out = Vec::with_capacity(frames * planes);
-                    for i in 0..frames {
-                        for p in 0..planes {
-                            if let Some(ch) = buf.plane(p) {
-                                out.push(ch[i]);
-                            }
-                        }
-                    }
-                    out
+                GenericAudioBufferRef::F32(buf) => audio_buffer_to_f32(buf, |s| s),
+                GenericAudioBufferRef::F64(buf) => audio_buffer_to_f32(buf, |s| s as f32),
+                GenericAudioBufferRef::S16(buf) => {
+                    let scale = i16::MAX as f32;
+                    audio_buffer_to_f32(buf, |s| s as f32 / scale)
                 }
-                _ => {
-                    // 其它采样格式暂不处理，跳过该包
-                    continue;
+                GenericAudioBufferRef::S32(buf) => {
+                    let scale = i32::MAX as f32;
+                    audio_buffer_to_f32(buf, |s| s as f32 / scale)
                 }
+                GenericAudioBufferRef::S24(buf) => {
+                    let scale = i24::MAX.0 as f32;
+                    audio_buffer_to_f32(buf, |s| s.0 as f32 / scale)
+                }
+                // symphonia 还可能产出 U8/S8/U24/U32 等极少见格式，暂不处理：
+                _ => Vec::new(),
             };
 
             if !samples.is_empty() {
