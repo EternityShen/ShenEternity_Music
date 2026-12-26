@@ -26,7 +26,7 @@ pub enum AppMessage {
     MusicPlayerPageMessage(MusicPlayerPageMessage),
     HomePageMessage(HomeMessage),
     PlayerMessage(PlayerMessage),
-    KeyPressed(keyboard::Key),
+    KeyPressed(window::Id, keyboard::Key),
     UserMsgCommand(UserMsgCommand),
     AvatarSelected(Option<std::path::PathBuf>),
 }
@@ -69,10 +69,10 @@ impl App {
                 .subscription()
                 .map(AppMessage::HomePageMessage),
             self.engine.subscription().map(AppMessage::PlayerMessage),
-            iced::event::listen_with(|event, _status, _id| {
+            iced::event::listen_with(|event, _status, id| {
                 if let iced::Event::Keyboard(key_event) = event {
                     if let iced::keyboard::Event::KeyPressed { key, .. } = key_event {
-                        Some(AppMessage::KeyPressed(key))
+                        Some(AppMessage::KeyPressed(id, key))
                     } else {
                         None
                     }
@@ -83,7 +83,7 @@ impl App {
         ])
     }
 
-    pub fn update(&mut self, message: AppMessage) {
+    pub fn update(&mut self, message: AppMessage) -> Task<AppMessage> {
         match message {
             AppMessage::HomePageMessage(msg) => match msg {
                 HomeMessage::MusicListPanelMessage(MusicListMessage::ItemSelected(id)) => {
@@ -275,7 +275,7 @@ impl App {
             },
             AppMessage::UserMsgCommand(_) => {}
             AppMessage::AvatarSelected(_) => {}
-            AppMessage::KeyPressed(key) => {
+            AppMessage::KeyPressed(window_id, key) => {
                 use iced::keyboard::key::Named;
                 match key {
                     keyboard::Key::Named(Named::ArrowLeft) => {
@@ -398,6 +398,18 @@ impl App {
                                 ));
                             }
                         }
+                        // O: 切换全屏 / 窗口模式
+                        "o" | "O" => {
+                            return window::mode(window_id)
+                                .map(Some)
+                                .and_then(move |current_mode| {
+                                    let next_mode = match current_mode {
+                                        window::Mode::Fullscreen => window::Mode::Windowed,
+                                        _ => window::Mode::Fullscreen,
+                                    };
+                                    window::set_mode(window_id, next_mode)
+                                });
+                        }
                         // A: 后退5秒
                         "a" | "A" => {
                             if let Err(e) = self.engine.seek_offset(-5.0) {
@@ -420,6 +432,7 @@ impl App {
                 }
             }
         }
+        Task::none()
     }
 
     pub fn view(&self) -> Element<'_, AppMessage> {
