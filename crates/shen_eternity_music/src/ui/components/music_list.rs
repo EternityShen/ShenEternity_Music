@@ -66,7 +66,20 @@ impl MusicList {
             .align_x(Alignment::Center)
             .width(Length::Fill);
 
-        let scroll = scrollable(content).width(Length::Fill).height(Length::Fill);
+        let scroll = scrollable(content)
+            .width(Length::Fill)
+            .height(Length::Fill)
+            .style(|_theme, status| match status {
+                iced::widget::scrollable::Status::Active { .. } => {
+                    styles::scrollable::active(_theme)
+                }
+                iced::widget::scrollable::Status::Hovered { .. } => {
+                    styles::scrollable::hovered(_theme)
+                }
+                iced::widget::scrollable::Status::Dragged { .. } => {
+                    styles::scrollable::dragged(_theme)
+                }
+            });
 
         let list_panel = container(scroll)
             .padding(10.0)
