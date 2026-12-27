@@ -1,4 +1,4 @@
-use std::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::thread::JoinHandle;
 use std::time::Duration;
@@ -143,37 +143,36 @@ impl Player {
         let shared = Arc::clone(&new_shared);
         let waveform = self.waveform.clone();
 
-        let stream = device.build_output_stream(
-            &stream_config,
-            move |data: &mut [f32], _info: &cpal::OutputCallbackInfo| {
-                let mut buf = match shared.buffer.lock() {
-                    Ok(g) => g,
-                    Err(_) => return,
-                };
-                let needed = data.len();
-                let have = buf.len().min(needed);
-                data[..have].copy_from_slice(&buf[..have]);
-                if have < needed {
-                    data[have..].fill(0.0);
-                }
-                buf.drain(..have);
-                drop(buf);
+        let stream = device
+            .build_output_stream(
+                &stream_config,
+                move |data: &mut [f32], _info: &cpal::OutputCallbackInfo| {
+                    let mut buf = match shared.buffer.lock() {
+                        Ok(g) => g,
+                        Err(_) => return,
+                    };
+                    let needed = data.len();
+                    let have = buf.len().min(needed);
+                    data[..have].copy_from_slice(&buf[..have]);
+                    if have < needed {
+                        data[have..].fill(0.0);
+                    }
+                    buf.drain(..have);
+                    drop(buf);
 
-                let frames = have as u64 / shared.channels as u64;
-                shared
-                    .samples_played
-                    .fetch_add(frames, Ordering::Release);
+                    let frames = have as u64 / shared.channels as u64;
+                    shared.samples_played.fetch_add(frames, Ordering::Release);
 
-                // 波形采样：本次块的混声峰值（0.0 ~ 1.0）
-                let peak = data.iter().map(|s| s.abs()).fold(0.0f32, f32::max);
-                waveform.push(peak);
-            },
-            move |err| {
-                eprintln!("cpal output stream error: {err}");
-            },
-            None,
-        )
-        .map_err(MusicError::StreamBuild)?;
+                    // 波形采样：本次块的混声峰值（0.0 ~ 1.0）
+                    let peak = data.iter().map(|s| s.abs()).fold(0.0f32, f32::max);
+                    waveform.push(peak);
+                },
+                move |err| {
+                    eprintln!("cpal output stream error: {err}");
+                },
+                None,
+            )
+            .map_err(MusicError::StreamBuild)?;
 
         self.shared = new_shared;
         self.stream = Some(stream);
@@ -272,8 +271,7 @@ impl Player {
     /// 当前播放位置（仅为估算，基于已送入声卡的样本数）。
     pub fn position(&self) -> Duration {
         let shared = &self.shared;
-        let frames =
-            shared.samples_played.load(Ordering::Acquire) / shared.channels as u64;
+        let frames = shared.samples_played.load(Ordering::Acquire) / shared.channels as u64;
         let secs = frames as f64 / shared.sample_rate as f64;
         Duration::from_secs_f64(secs)
     }
@@ -330,12 +328,16 @@ impl Player {
                         Ok(Some(f)) => f,
                         Ok(None) => {
                             // 文件结束
-                            shared.state.store(PlaybackState::Stopped as u8, Ordering::Release);
+                            shared
+                                .state
+                                .store(PlaybackState::Stopped as u8, Ordering::Release);
                             return;
                         }
                         Err(e) => {
                             eprintln!("music_engine decode error: {e}");
-                            shared.state.store(PlaybackState::Stopped as u8, Ordering::Release);
+                            shared
+                                .state
+                                .store(PlaybackState::Stopped as u8, Ordering::Release);
                             return;
                         }
                     }

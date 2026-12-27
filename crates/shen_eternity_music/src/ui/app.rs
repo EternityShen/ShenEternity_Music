@@ -176,71 +176,83 @@ impl App {
                     self.home_page.update(msg);
                 }
             },
-            AppMessage::PlayerMessage(PlayerMessage::Tick) => {
-                self.engine.tick();
-                self.music_player_page.set_state(self.engine.state());
-                self.music_player_page.set_position(self.engine.position());
-                self.music_player_page.set_duration(self.engine.duration());
+            AppMessage::PlayerMessage(msg) => {
+                match msg {
+                    PlayerMessage::Tick => {
+                        self.engine.tick();
+                        self.music_player_page.set_state(self.engine.state());
+                        self.music_player_page.set_position(self.engine.position());
+                        self.music_player_page.set_duration(self.engine.duration());
+                        if let Ok(data) = self.engine.waveform() {
+                            let start = data.len().saturating_sub(40);
+                            self.music_player_page
+                                .set_rhythm_strip_data(data[start..].to_vec());
+                        };
 
-                self.home_page.set_position(self.engine.position());
-                self.home_page.set_duration(self.engine.duration());
-                self.home_page.set_play_state(self.engine.state());
+                        self.home_page.set_position(self.engine.position());
+                        self.home_page.set_duration(self.engine.duration());
+                        self.home_page.set_play_state(self.engine.state());
 
-                if let Some(dur) = self.engine.duration() {
-                    let pos = self.engine.position();
-                    if pos >= dur {
-                        let play_mode = self.music_player_page.play_mode();
-                        match play_mode {
-                            crate::ui::components::widgets::play_mode::Mode::SingleCycle => {
-                                if let Err(e) = self.engine.stop() {
-                                    println!("单曲循环 stop 失败: {}", e);
-                                }
-                                if let Err(e) = self.engine.seek(std::time::Duration::ZERO) {
-                                    println!("单曲循环 seek 失败: {}", e);
-                                }
-                                if let Err(e) = self.engine.play() {
-                                    println!("单曲循环播放失败: {}", e);
-                                }
-                                self.music_player_page
-                                    .set_position(std::time::Duration::ZERO);
-                                self.home_page.set_position(std::time::Duration::ZERO);
-                            }
-                            crate::ui::components::widgets::play_mode::Mode::ListCycle => {
-                                let current_idx = self.current_music_index.unwrap_or(0);
-                                let new_idx = if current_idx + 1 < self.playlist.len() {
-                                    current_idx + 1
-                                } else {
-                                    0
-                                };
-                                if let Some(music) = self.playlist.get(new_idx).cloned() {
-                                    self.current_music = Some(music.clone());
-                                    self.current_music_index = Some(new_idx);
-                                    if !music.image.is_empty() {
-                                        self.background.set_image(music.image.clone());
-                                    } else {
-                                        self.background.reset_default();
+                        if let Some(dur) = self.engine.duration() {
+                            let pos = self.engine.position();
+                            if pos >= dur {
+                                let play_mode = self.music_player_page.play_mode();
+                                match play_mode {
+                                crate::ui::components::widgets::play_mode::Mode::SingleCycle => {
+                                    if let Err(e) = self.engine.stop() {
+                                        println!("单曲循环 stop 失败: {}", e);
                                     }
-                                    if let Err(e) = self.engine.load(&music.path, music.duration) {
-                                        println!("自动下一首加载失败: {}", e);
+                                    if let Err(e) = self.engine.seek(std::time::Duration::ZERO) {
+                                        println!("单曲循环 seek 失败: {}", e);
                                     }
                                     if let Err(e) = self.engine.play() {
-                                        println!("自动下一首播放失败: {}", e);
+                                        println!("单曲循环播放失败: {}", e);
                                     }
-                                    self.music_player_page.set_music(music.clone());
-                                    self.music_player_page.set_state(self.engine.state());
-                                    self.music_player_page.set_duration(music.duration);
-
-                                    self.home_page.set_current_music(&music);
-                                    self.home_page.set_play_state(self.engine.state());
-                                    self.home_page.set_duration(music.duration);
+                                    self.music_player_page
+                                        .set_position(std::time::Duration::ZERO);
                                     self.home_page.set_position(std::time::Duration::ZERO);
+                                }
+                                crate::ui::components::widgets::play_mode::Mode::ListCycle => {
+                                    let current_idx = self.current_music_index.unwrap_or(0);
+                                    let new_idx = if current_idx + 1 < self.playlist.len() {
+                                        current_idx + 1
+                                    } else {
+                                        0
+                                    };
+                                    if let Some(music) = self.playlist.get(new_idx).cloned() {
+                                        self.current_music = Some(music.clone());
+                                        self.current_music_index = Some(new_idx);
+                                        if !music.image.is_empty() {
+                                            self.background.set_image(music.image.clone());
+                                        } else {
+                                            self.background.reset_default();
+                                        }
+                                        if let Err(e) = self.engine.load(&music.path, music.duration) {
+                                            println!("自动下一首加载失败: {}", e);
+                                        }
+                                        if let Err(e) = self.engine.play() {
+                                            println!("自动下一首播放失败: {}", e);
+                                        }
+                                        self.music_player_page.set_music(music.clone());
+                                        self.music_player_page.set_state(self.engine.state());
+                                        self.music_player_page.set_duration(music.duration);
 
-                                    self.home_page.update(HomeMessage::MusicListPanelMessage(
-                                        MusicListMessage::ItemSelected(new_idx),
-                                    ));
+                                        self.home_page.set_current_music(&music);
+                                        self.home_page.set_play_state(self.engine.state());
+                                        self.home_page.set_duration(music.duration);
+                                        self.home_page.set_position(std::time::Duration::ZERO);
+
+                                        self.home_page.update(HomeMessage::MusicListPanelMessage(
+                                                MusicListMessage::ItemSelected(new_idx),
+                                        ));
+                                    }
                                 }
                             }
+                            }
                         }
+                    }
+                    PlayerMessage::RhythmTick => {
+                        self.music_player_page.tick_rhythm_strip();
                     }
                 }
             }
@@ -406,15 +418,15 @@ impl App {
                         }
                         // O: 切换全屏 / 窗口模式
                         "o" | "O" => {
-                            return window::mode(window_id)
-                                .map(Some)
-                                .and_then(move |current_mode| {
+                            return window::mode(window_id).map(Some).and_then(
+                                move |current_mode| {
                                     let next_mode = match current_mode {
                                         window::Mode::Fullscreen => window::Mode::Windowed,
                                         _ => window::Mode::Fullscreen,
                                     };
                                     window::set_mode(window_id, next_mode)
-                                });
+                                },
+                            );
                         }
                         // A: 后退5秒
                         "a" | "A" => {

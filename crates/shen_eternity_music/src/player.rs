@@ -1,12 +1,13 @@
-use iced::time::{self, Duration as IcedDuration};
 use iced::Subscription;
-use music_engine::{AudioSource, Player, PlaybackState};
+use iced::time::{self, Duration as IcedDuration};
+use music_engine::{AudioSource, PlaybackState, Player};
 use std::path::Path;
 use std::time::{Duration as StdDuration, Instant};
 
 #[derive(Debug, Clone)]
 pub enum PlayerMessage {
     Tick,
+    RhythmTick,
 }
 
 pub struct MusicPlayer {
@@ -132,6 +133,15 @@ impl MusicPlayer {
         Ok(())
     }
 
+    pub fn waveform(&self) -> Result<Vec<f32>, String> {
+        let Some(player) = &self.inner else {
+            return Err("player not available".into());
+        };
+
+        let data = player.waveform();
+        Ok(data.samples)
+    }
+
     pub fn toggle_play_pause(&mut self) -> Result<(), String> {
         match self.state {
             PlaybackState::Playing => self.pause(),
@@ -168,7 +178,10 @@ impl MusicPlayer {
     }
 
     pub fn subscription(&self) -> Subscription<PlayerMessage> {
-        time::every(IcedDuration::from_millis(100)).map(|_| PlayerMessage::Tick)
+        Subscription::batch(vec![
+            time::every(IcedDuration::from_millis(100)).map(|_| PlayerMessage::Tick),
+            time::every(IcedDuration::from_millis(50)).map(|_| PlayerMessage::RhythmTick),
+        ])
     }
 
     /// 每帧 tick 调用，仅同步播放状态（位置已由墙上时钟计算）。

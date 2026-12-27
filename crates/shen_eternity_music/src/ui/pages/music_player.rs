@@ -1,9 +1,10 @@
-use iced::widget::{column, container, image, row, text};
+use iced::widget::{column, container, image, row, space, stack, text};
 use iced::*;
 
 use crate::ui::components::widgets::lyrics::Lyrics;
 use crate::ui::components::widgets::play_mode::{PlayMode, PlayModeMessage};
 use crate::ui::components::widgets::porgres_bar::{ProgressBar, ProgressBarMessage};
+use crate::ui::components::widgets::rhythm_strip::RhythmStrip;
 use crate::utils::music::MusicItem;
 
 #[derive(Debug, Clone)]
@@ -17,6 +18,7 @@ pub struct MusicPlayerPage {
     progress_bar: ProgressBar,
     lyrics: Lyrics,
     play_mode: PlayMode,
+    rhythm_strip: RhythmStrip,
     current_music: Option<MusicItem>,
     cached_image: Option<iced::widget::image::Handle>,
     is_playing: bool,
@@ -36,6 +38,7 @@ impl Default for MusicPlayerPage {
             progress_bar: ProgressBar::new(),
             lyrics: Lyrics::new(),
             play_mode: PlayMode::default(),
+            rhythm_strip: RhythmStrip::default(),
             current_music: None,
             cached_image: None,
             is_playing: false,
@@ -79,6 +82,14 @@ impl MusicPlayerPage {
         }
     }
 
+    pub fn set_rhythm_strip_data(&mut self, data: Vec<f32>) {
+        self.rhythm_strip.set_data(data);
+    }
+
+    pub fn tick_rhythm_strip(&mut self) {
+        self.rhythm_strip.tick();
+    }
+
     pub fn update(&mut self, message: MusicPlayerPageMessage) -> Option<f32> {
         match message {
             MusicPlayerPageMessage::TogglePlayPause => None,
@@ -94,10 +105,12 @@ impl MusicPlayerPage {
             MusicPlayerPageMessage::PlayMode(msg) => {
                 match msg {
                     PlayModeMessage::List => {
-                        self.play_mode.set_mode(crate::ui::components::widgets::play_mode::Mode::ListCycle);
+                        self.play_mode
+                            .set_mode(crate::ui::components::widgets::play_mode::Mode::ListCycle);
                     }
                     PlayModeMessage::Cycle => {
-                        self.play_mode.set_mode(crate::ui::components::widgets::play_mode::Mode::SingleCycle);
+                        self.play_mode
+                            .set_mode(crate::ui::components::widgets::play_mode::Mode::SingleCycle);
                     }
                 }
                 None
@@ -168,11 +181,18 @@ impl MusicPlayerPage {
             .width(Length::Fill)
             .height(Length::Fill);
 
-        container(content)
-            .width(Length::Fill)
-            .height(Length::Fill)
-            .align_x(Alignment::Center)
-            .align_y(Alignment::Center)
-            .into()
+        let rhythm_strip = column![
+            space::vertical().height(FillPortion(2)),
+            container(self.rhythm_strip.view())
+                .width(Fill)
+                .height(FillPortion(1))
+                .align_x(Center)
+                .align_y(Bottom)
+        ]
+        .width(Fill)
+        .height(Fill)
+        .align_x(Center);
+
+        stack!(content, rhythm_strip).into()
     }
 }
